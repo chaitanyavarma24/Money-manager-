@@ -1,0 +1,129 @@
+export type TransactionType = 'expense' | 'income';
+
+export type IntentType =
+  | 'necessity'
+  | 'planned'
+  | 'convenience'
+  | 'social'
+  | 'optional'
+  | 'impulsive'
+  | 'regrettable';
+
+export type WorthItRating = 'yes' | 'neutral' | 'no' | 'unset';
+
+export type PaymentKind = 'upi' | 'bank' | 'card' | 'cash';
+
+export type RecurringCadence = 'weekly' | 'monthly' | 'yearly';
+
+export type ThemeMode = 'system' | 'light' | 'dark';
+
+export type AppTab = 'dashboard' | 'ledger' | 'insights' | 'budgets' | 'settings';
+
+export type DebtDirection = 'owed_to_me' | 'i_owe';
+
+export type SavingsGoalKind = 'ipo' | 'purchase' | 'savings';
+
+export interface PaymentAccount {
+  id: string;
+  name: string;
+  kind: PaymentKind;
+  openingBalance: number;
+  lastFourDigits?: string;
+}
+
+export interface Category {
+  id: string;
+  name: string;
+  type: TransactionType;
+  iconKey: string;
+  colorHex: string;
+  defaultIntent: IntentType;
+  isDefault: boolean;
+}
+
+export interface Transaction {
+  id: string;
+  type: TransactionType;
+  amount: number;
+  title: string;
+  categoryId: string;
+  accountId: string;
+  date: string; // ISO string
+  intent: IntentType;
+  isPlanned: boolean;
+  worthIt: WorthItRating;
+  avoidableAmount?: number;
+  notes: string;
+  recurringRuleId?: string;
+  upiVpa?: string;
+  smsHash?: string;
+  createdAt: string;
+}
+
+export interface BudgetRule {
+  id: string;
+  categoryId: string; // 'overall' or category id
+  monthlyCap: number;
+  warningPercent: number;
+}
+
+export interface RecurringExpense {
+  id: string;
+  title: string;
+  amount: number;
+  type: TransactionType;
+  categoryId: string;
+  accountId: string;
+  intent: IntentType;
+  isPlanned: boolean;
+  cadence: RecurringCadence;
+  nextDueDate: string; // YYYY-MM-DD
+  remindDaysBefore: number;
+  isActive: boolean;
+}
+
+export interface DebtEntry {
+  id: string;
+  direction: DebtDirection;
+  personName: string;
+  title: string;
+  totalAmount: number;
+  paidAmount: number;
+  dueDate?: string; // YYYY-MM-DD
+  status: 'open' | 'settled';
+  linkedTransactionId?: string;
+  notes: string;
+  createdAt: string;
+}
+
+export interface SavingsGoal {
+  id: string;
+  title: string;
+  goalType: SavingsGoalKind;
+  targetAmount: number;
+  savedAmount: number;
+  destinationLabel: string;
+  targetDate?: string; // YYYY-MM-DD
+  status: 'active' | 'completed';
+  notes: string;
+  createdAt: string;
+}
+
+export interface AppPreferences {
+  theme: ThemeMode;
+  monthlySavingsGoal: number;
+  githubReleasesUrl: string;
+  appVersion: string;
+  isSampleData: boolean;
+}
+
+export interface IntentSpendStoreState {
+  transactions: Transaction[];
+  accounts: PaymentAccount[];
+  categories: Category[];
+  budgets: BudgetRule[];
+  recurring: RecurringExpense[];
+  debts: DebtEntry[];
+  goals: SavingsGoal[];
+  preferences: AppPreferences;
+}

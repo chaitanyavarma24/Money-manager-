@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- Subtle compass arc -->
+    <path
+        android:pathData="M34,72 A26,26 0 0,0 74,72"
+        android:strokeWidth="4.5"
+        android:strokeColor="#A7F3D0"
+        android:strokeLineCap="round"
+        android:fillColor="#00000000" />
+    <!-- Geometric rising arrow -->
+    <path
+        android:pathData="M34,68 L72,30 M56,30 L72,30 L72,46"
+        android:strokeWidth="6"
+        android:strokeColor="#FFFFFF"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:fillColor="#00000000" />
+    <!-- Stylized rupee bars -->
+    <path
+        android:pathData="M41,42 L61,42 M41,51 L60,51"
+        android:strokeWidth="4.5"
+        android:strokeColor="#ECFDF5"
+        android:strokeLineCap="round"
+        android:fillColor="#00000000" />
+</vector>
