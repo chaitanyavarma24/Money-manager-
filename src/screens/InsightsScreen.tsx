@@ -1,6 +1,6 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
-import { DockedSheet, Pill, Segmented } from '../design';
+import { DockedSheet, Pill } from '../design';
 import { useNavigation } from '../app/sheets';
 import { useStore } from '../app/store';
 import type { IntentType } from '../types/finance';
@@ -20,6 +20,7 @@ import {
   getWorthItQueue,
 } from '../utils/financeHelpers';
 import { CatEmptyState } from './ScreenFrame';
+import { CategoryBreakdown } from './insights/CategoryBreakdown';
 
 const DONUT_COLORS = ['var(--yellow)', 'var(--mint)', 'var(--blue)', 'var(--light-pill)'] as const;
 
@@ -64,7 +65,8 @@ export function InsightsScreen() {
     manualMonthKey && availableMonths.includes(manualMonthKey) ? manualMonthKey : defaultMonthKey;
 
   const [monthPickerOpen, setMonthPickerOpen] = useState(false);
-  const [range, setRange] = useState<'6M' | '1Y'>('6M');
+  const [breakdownOpen, setBreakdownOpen] = useState(false);
+  const barsRef = useRef<HTMLDivElement | null>(null);
 
   const analytics = useMemo(() => {
     if (!state) return null;
@@ -90,13 +92,16 @@ export function InsightsScreen() {
   const compareSeries = useMemo(
     () =>
       state
-        ? buildMonthlyCompareSeries(
-            state.transactions,
-            selectedMonthKey,
-            range === '6M' ? 6 : 12
-          )
+        ? buildMonthlyCompareSeries(state.transactions, getMonthKey(new Date()), 12).map((b) => ({
+            ...b,
+            label: new Date(Number(b.monthKey.slice(0, 4)), Number(b.monthKey.slice(5, 7)) - 1, 1).toLocaleDateString(
+              'en-IN',
+              { month: 'short' }
+            ),
+            active: b.monthKey === selectedMonthKey,
+          }))
         : [],
-    [state, selectedMonthKey, range]
+    [state, selectedMonthKey]
   );
 
   const diagnosticCards = useMemo(() => {
@@ -183,7 +188,12 @@ export function InsightsScreen() {
 
   const groupCount = analytics?.categoryBreakdown.length ?? 0;
   const maxBarValue = useMemo(
-    () => Math.max(1, ...compareSeries.map((b) => Math.max(b.income, b.expense))),
+    () =>
+      Math.max(
+        1,
+        ...compareSeries.map((b) => b.expense),
+        state?.budgets.find((b) => b.categoryId === 'overall')?.monthlyCap ?? 0
+      ),
     [compareSeries]
   );
 
@@ -209,6 +219,13 @@ export function InsightsScreen() {
   }, [analytics]);
 
   const hasExpenses = (analytics?.expenses ?? 0) > 0;
+  const overallCap = state?.budgets.find((b) => b.categoryId === 'overall')?.monthlyCap ?? 0;
+
+  // Keep the selected month's bar in view.
+  useEffect(() => {
+    const el = barsRef.current?.querySelector<HTMLElement>('[data-active]');
+    el?.scrollIntoView({ inline: 'center', block: 'nearest', behavior: reduced ? 'auto' : 'smooth' });
+  }, [selectedMonthKey, hasExpenses, reduced]);
 
   return (
     <div className="relative w-full h-full bg-[var(--bg)] text-[var(--white)] overflow-hidden">
@@ -268,6 +285,14 @@ export function InsightsScreen() {
 
       {/* Donut & Spent */}
       <div className="flex items-center gap-[22px] px-[24px] pt-[12px]">
+        <motion.button
+          type="button"
+          layoutId="insights-donut"
+          onClick={() => hasExpenses && setBreakdownOpen(true)}
+          aria-label="Open spending breakdown"
+          className="intent-press shrink-0 bg-transparent border-0 p-0 cursor-pointer"
+          style={{ width: 150, height: 150 }}
+        >
         <motion.svg
           key={selectedMonthKey}
           width="150"
@@ -313,6 +338,7 @@ export function InsightsScreen() {
             {`${groupCount} ${groupCount === 1 ? 'group' : 'groups'}`}
           </text>
         </motion.svg>
+        </motion.button>
 
         <div className="flex-1 min-w-0">
           <div className="text-[15px] text-[var(--grey)] font-medium">Spent</div>
@@ -344,7 +370,7 @@ export function InsightsScreen() {
           <button
             key={seg.id}
             type="button"
-            onClick={() => push('budgets')}
+            onClick={() => setBreakdownOpen(true)}
             className="intent-press h-[36px] rounded-full bg-[var(--card)] text-[var(--white)] text-[14px] font-semibold px-[13px] inline-flex items-center gap-[7px] border-0 cursor-pointer whitespace-nowrap"
           >
             <span
@@ -355,6 +381,17 @@ export function InsightsScreen() {
           </button>
         ))}
       </div>
+
+      <AnimatePresence>
+        {breakdownOpen && (
+          <CategoryBreakdown
+            monthKey={selectedMonthKey}
+            months={availableMonths}
+            onMonthChange={setManualMonthKey}
+            onClose={() => setBreakdownOpen(false)}
+          />
+        )}
+      </AnimatePresence>
 
       {/* White sheet */}
       <DockedSheet top="clamp(346px, 43.8dvh, 370px)">
@@ -429,85 +466,79 @@ export function InsightsScreen() {
               </div>
             </button>
 
-            {/* Compare months */}
+            {/* All months, side by side. Tap one to look at it. */}
             <div className="flex justify-between items-center mt-[18px]">
-              <span className="intent-section-title">Compare months</span>
-              <Segmented
-                size="sm"
-                value={range}
-                onChange={setRange}
-                options={[
-                  { value: '6M', label: '6M' },
-                  { value: '1Y', label: '1Y' },
-                ]}
-              />
+              <span className="intent-section-title">Every month</span>
+              <span className="text-[13px] font-medium text-[var(--grey-2)]">
+                {overallCap ? 'dotted line = budget' : 'tap a month'}
+              </span>
             </div>
 
-            <div className="flex items-end justify-between h-[88px] mt-[30px] px-[6px]">
-              {compareSeries.map((b, i) => {
-                const incH = b.income > 0 ? Math.max(6, (b.income / maxBarValue) * 84) : 4;
-                const spH = b.expense > 0 ? Math.max(6, (b.expense / maxBarValue) * 84) : 4;
-                const barWidth = range === '1Y' ? 8 : 14;
-                const pairGap = range === '1Y' ? 2 : 4;
-
-                return (
+            <div ref={barsRef} className="mt-[14px] -mx-[20px] px-[20px] overflow-x-auto no-scrollbar">
+              <div className="relative flex items-end gap-[8px] h-[160px]" style={{ width: 'max-content' }}>
+                {overallCap > 0 && (
                   <div
-                    key={b.monthKey}
-                    style={{ gap: pairGap }}
-                    className="flex items-end h-full"
-                  >
-                    <motion.span
-                      initial={reduced ? undefined : { scaleY: 0 }}
-                      animate={{ scaleY: 1 }}
-                      transition={{
-                        duration: reduced ? 0.15 : 0.6,
-                        delay: 0.12 + i * 0.035,
-                        ease: [0.32, 0.72, 0, 1],
-                      }}
-                      style={{
-                        height: incH,
-                        width: barWidth,
-                        transformOrigin: 'bottom',
-                        backgroundColor: b.active ? 'var(--grey-border)' : 'var(--soft)',
-                      }}
-                      className="block rounded-[7px]"
-                    />
-                    <motion.span
-                      initial={reduced ? undefined : { scaleY: 0 }}
-                      animate={{ scaleY: 1 }}
-                      transition={{
-                        duration: reduced ? 0.15 : 0.6,
-                        delay: 0.15 + i * 0.035,
-                        ease: [0.32, 0.72, 0, 1],
-                      }}
-                      style={{
-                        height: spH,
-                        width: barWidth,
-                        transformOrigin: 'bottom',
-                        backgroundColor: b.active ? 'var(--ink)' : 'var(--grey-bar)',
-                      }}
-                      className="relative block rounded-[7px]"
+                    aria-hidden="true"
+                    className="absolute left-0 right-0 border-t-2 border-dashed border-[var(--grey-bar)] pointer-events-none"
+                    style={{ bottom: 29 + (overallCap / maxBarValue) * 100 }}
+                  />
+                )}
+                {compareSeries.map((b, i) => {
+                  const spH = b.expense > 0 ? Math.max(6, (b.expense / maxBarValue) * 100) : 4;
+                  const over = overallCap > 0 && b.expense > overallCap;
+                  return (
+                    <button
+                      key={b.monthKey}
+                      type="button"
+                      data-active={b.active || undefined}
+                      onClick={() => setManualMonthKey(b.monthKey)}
+                      className="intent-press flex flex-col items-center justify-end h-full w-[40px] bg-transparent border-0 p-0 cursor-pointer"
                     >
-                      {b.active && (
-                        <span className="absolute bottom-[calc(100%+8px)] left-1/2 -translate-x-[62%] bg-[var(--ink)] text-[var(--white)] text-[12px] px-[8px] py-[5px] rounded-[9px] whitespace-nowrap font-semibold tabular-nums">
-                          {formatINR(b.expense, { compact: true })}
-                        </span>
-                      )}
-                    </motion.span>
-                  </div>
-                );
-              })}
+                      <span
+                        className={`relative z-10 mb-[4px] px-[3px] rounded-[5px] bg-[var(--sheet)] text-[11.5px] font-semibold tabular-nums whitespace-nowrap ${
+                          b.active ? 'text-[var(--ink)]' : 'text-[var(--grey-2)]'
+                        }`}
+                      >
+                        {b.expense > 0 ? formatINR(b.expense, { compact: true }) : '–'}
+                      </span>
+                      <motion.span
+                        initial={reduced ? undefined : { scaleY: 0 }}
+                        animate={{ scaleY: 1 }}
+                        transition={{ duration: reduced ? 0.15 : 0.6, delay: 0.1 + i * 0.03, ease: [0.32, 0.72, 0, 1] }}
+                        style={{
+                          height: spH,
+                          transformOrigin: 'bottom',
+                          backgroundColor: b.active
+                            ? 'var(--ink)'
+                            : over
+                              ? 'var(--coral)'
+                              : b.expense > 0
+                                ? 'var(--grey-bar)'
+                                : 'var(--soft)',
+                        }}
+                        className="block w-[26px] rounded-[8px]"
+                      />
+                      <span
+                        className={`mt-[8px] text-[13px] ${
+                          b.active ? 'text-[var(--ink)] font-semibold' : 'text-[var(--grey-2)]'
+                        }`}
+                      >
+                        {b.label}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
             </div>
-
-            <div className="flex justify-between px-[6px] pt-[8px] text-[13.5px] text-[var(--grey-2)]">
-              {compareSeries.map((b) => (
-                <span
-                  key={b.monthKey}
-                  className={b.active ? 'text-[var(--ink)] font-semibold' : undefined}
-                >
-                  {b.label}
+            <div className="flex gap-[14px] mt-[8px] text-[12.5px] text-[var(--grey-2)]">
+              <span className="inline-flex items-center gap-[6px]">
+                <span className="w-[9px] h-[9px] rounded-[3px] bg-[var(--ink)]" /> Selected
+              </span>
+              {overallCap > 0 && (
+                <span className="inline-flex items-center gap-[6px]">
+                  <span className="w-[9px] h-[9px] rounded-[3px] bg-[var(--coral)]" /> Over budget
                 </span>
-              ))}
+              )}
             </div>
 
             {/* Three diagnostic question cards */}
