@@ -403,7 +403,7 @@ export function SettingsView({
         <div className="flex items-start justify-between gap-4">
           <div className="flex items-center gap-3">
             <img
-              src="/src/assets/images/intentspend_app_icon_1796667337330.jpg"
+              src="/src/assets/mascot-cat.svg"
               alt="IntentSpend Android icon"
               referrerPolicy="no-referrer"
               className="w-11 h-11 rounded-xl object-cover shrink-0"

@@ -73,5 +73,5 @@ Bottom nav: Home · Analysis · Debts. Everything else lives under the hamburger
 
 ## Privacy
 
-No backend. SMS never leaves the phone. Gemini key (AI Studio) only used for optional features,
+No backend. SMS never leaves the phone. No network calls with user data.
 never for parsing.

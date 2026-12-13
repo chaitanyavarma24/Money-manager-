@@ -54,7 +54,7 @@ export function AppShellNavigation({
       <aside className="hidden lg:flex lg:flex-col lg:w-64 lg:fixed lg:inset-y-0 lg:left-0 bg-white dark:bg-slate-900 border-r border-slate-200 dark:border-slate-800 z-30">
         <div className="flex items-center gap-3 px-6 h-16 border-b border-slate-200 dark:border-slate-800">
           <img
-            src="/src/assets/images/intentspend_app_icon_1796667337330.jpg"
+            src="/src/assets/mascot-cat.svg"
             alt="IntentSpend icon"
             referrerPolicy="no-referrer"
             className="w-8 h-8 rounded-lg object-cover shrink-0"
@@ -140,7 +140,7 @@ export function AppShellNavigation({
       <header className="lg:hidden sticky top-0 z-30 h-13 pt-safe bg-white/90 dark:bg-slate-900/90 backdrop-blur-md border-b border-slate-200 dark:border-slate-800 px-4 flex items-center justify-between gap-2">
         <div className="flex items-center gap-2 min-w-0">
           <img
-            src="/src/assets/images/intentspend_app_icon_1796667337330.jpg"
+            src="/src/assets/mascot-cat.svg"
             alt="IntentSpend icon"
             referrerPolicy="no-referrer"
             className="w-7 h-7 rounded-lg object-cover shrink-0"
