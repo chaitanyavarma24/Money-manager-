@@ -181,7 +181,7 @@ export function PaySheetScreen({
     }
 
     const finalCatId = selectedCategory?.id ?? 'cat-dining';
-    const finalAccId = selectedAccount?.id ?? 'acc-gpay-upi';
+    const finalAccId = selectedAccount?.id ?? state?.accounts[0]?.id ?? 'acc-cash';
     const finalIntent: IntentType = mode === 'request' ? 'planned' : intent;
     const intentLabel = INTENT_META[finalIntent]?.shortLabel ?? finalIntent;
 

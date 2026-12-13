@@ -62,6 +62,16 @@ interface StoreContextValue {
   deleteBudgetRule: (id: string) => void;
   clearSampleData: () => Promise<void>;
   loadSampleData: () => Promise<void>;
+  /** Generic optimistic write for accounts, goals, bills, debts, preferences. */
+  mutate: (updater: (prev: IntentSpendStoreState) => IntentSpendStoreState) => void;
+}
+
+export function newId(prefix: string): string {
+  const core =
+    typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
+      ? crypto.randomUUID()
+      : `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
+  return `${prefix}-${core}`;
 }
 
 const StoreContext = createContext<StoreContextValue | null>(null);
@@ -299,6 +309,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       deleteBudgetRule,
       clearSampleData,
       loadSampleData,
+      mutate: commit,
     }),
     [
       state,
@@ -312,6 +323,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       deleteBudgetRule,
       clearSampleData,
       loadSampleData,
+      commit,
     ]
   );
 

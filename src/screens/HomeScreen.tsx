@@ -47,7 +47,10 @@ export function HomeScreen() {
     );
   }, [state, currentMonthKey]);
 
-  const rolled = useHeroRoll(summary.left);
+  // No budget and no income yet: "left" would just be minus what you spent, which reads like debt.
+  const showSpentHero = !summary.hasCap && summary.income <= 0;
+  const heroLabel = summary.hasCap ? 'Left this month' : showSpentHero ? 'Spent this month' : 'Left from income';
+  const rolled = useHeroRoll(showSpentHero ? summary.spent : summary.left);
   const { whole, decimals } = formatRupeesParts(rolled);
   const isNegativeLeft = rolled < -0.005;
 
@@ -122,7 +125,7 @@ export function HomeScreen() {
 
       {/* Left this month */}
       <div className="px-[24px] pt-[28px]">
-        <div className="text-[17px] font-medium text-[var(--grey)]">Left this month</div>
+        <div className="text-[17px] font-medium text-[var(--grey)]">{heroLabel}</div>
         <div className="intent-hero mt-[10px]">
           {isNegativeLeft ? '−' : ''}₹{whole}
           <small className="intent-hero-decimals">.{decimals}</small>
@@ -155,13 +158,13 @@ export function HomeScreen() {
             Spent · {summary.daysLeft} {summary.daysLeft === 1 ? 'day' : 'days'} left
           </div>
           <div className="text-[24px] font-semibold tracking-[-0.4px] text-[var(--white)] mt-[4px] tabular-nums truncate">
-            {formatINR(summary.spent)}{' '}
+            {summary.hasCap || !showSpentHero ? formatINR(summary.spent) : 'Set a budget'}{' '}
             {summary.hasCap ? (
               <span className="text-[16px] font-medium text-[var(--grey-dark)]">
                 of {formatCompactCap(summary.overallCap)}
               </span>
             ) : (
-              <span className="text-[16px] font-medium text-[var(--grey-dark)]">this month</span>
+              <span className="text-[16px] font-medium text-[var(--grey-dark)]">{showSpentHero ? '' : '· no budget'}</span>
             )}
           </div>
         </div>

@@ -536,9 +536,11 @@ export function createSeedState(): IntentSpendStoreState {
 export function createEmptyState(): IntentSpendStoreState {
   return {
     transactions: [],
-    accounts: DEFAULT_ACCOUNTS.map((a) => ({ ...a, openingBalance: 0 })),
+    // A fresh install starts with only cash. Bank and UPI accounts are added by the
+    // user or created from SMS, so we never show banks they don't use.
+    accounts: [{ id: 'acc-cash', name: 'Cash', kind: 'cash', openingBalance: 0 }],
     categories: DEFAULT_CATEGORIES.map((c) => ({ ...c })),
-    budgets: [{ id: 'bud-overall', categoryId: 'overall', monthlyCap: 35000, warningPercent: 80 }],
+    budgets: [],
     recurring: [],
     debts: [],
     goals: [],
