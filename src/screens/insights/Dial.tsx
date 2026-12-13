@@ -26,12 +26,14 @@ export function Dial({ slices, total, selectedId, onSelect, onSwipe, caption, si
   const stroke = Math.round(size * 0.13);
   const r = c - stroke / 2 - 8;
   const sum = slices.reduce((s, x) => s + x.amount, 0) || 1;
-  const gap = slices.length > 1 ? 0.012 : 0; // fraction of the ring
+  // Flat ends with a fixed 4px gap: round caps poke past their segment and overlap neighbours.
+  const circumference = 2 * Math.PI * r;
+  const gap = slices.length > 1 ? 4 / circumference : 0;
 
   let cursor = 0;
   const segs = slices.map((s) => {
     const frac = s.amount / sum;
-    const seg = { ...s, start: cursor, len: Math.max(0.004, frac - gap) };
+    const seg = { ...s, start: cursor + gap / 2, len: Math.max(0.003, frac - gap) };
     cursor += frac;
     return seg;
   });
@@ -74,14 +76,14 @@ export function Dial({ slices, total, selectedId, onSelect, onSwipe, caption, si
                   cy={c}
                   r={r}
                   fill="none"
-                  strokeLinecap="round"
+                  strokeLinecap="butt"
                   initial={reduced ? false : { pathLength: 0, rotate: s.start * 360 - 90, opacity: 0 }}
                   animate={{
                     pathLength: s.len,
                     rotate: s.start * 360 - 90,
                     opacity: 1,
                     stroke: dim ? DIM_COLOR : s.color,
-                    strokeWidth: isSel ? stroke + 10 : stroke,
+                    strokeWidth: isSel ? stroke + 8 : stroke,
                   }}
                   exit={{ pathLength: 0, opacity: 0 }}
                   transition={{
