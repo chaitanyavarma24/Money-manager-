@@ -1,21 +1,105 @@
-import { DockedSheet, Row } from '../design';
+import { useEffect, useRef, useState } from 'react';
+import { App as CapApp } from '@capacitor/app';
+import { AmountInput, DockedSheet, Field, FormSheet, ModalSheet, Row, SwipeToConfirm, parseAmount } from '../design';
 import { useNavigation } from '../app/sheets';
 import { useStore } from '../app/store';
+import { ageLabel } from '../app/domain';
 import { DarkHeader } from './ScreenFrame';
+import { exportBackup, readBackup } from '../services/backup';
+import { isNativeAndroidApp, smsPermissionGranted } from '../services/androidBridge';
+import { ensureNotificationPermission } from '../services/notifications';
+import { formatINR } from '../utils/financeIntelligence';
+import type { IntentSpendStoreState } from '../types/finance';
+
+const RELEASES = 'https://github.com/chaitanyavarma24/money-manager-/releases';
+
+function Toggle({ on }: { on: boolean }) {
+  return (
+    <span
+      aria-hidden="true"
+      className={`relative inline-block w-[46px] h-[28px] rounded-full transition-colors ${on ? 'bg-[var(--ink)]' : 'bg-[var(--grey-bar)]'}`}
+    >
+      <span
+        className="absolute top-[3px] w-[22px] h-[22px] rounded-full bg-[var(--white)] transition-[left] duration-200"
+        style={{ left: on ? 21 : 3 }}
+      />
+    </span>
+  );
+}
+
+const chevron = <span className="text-[17px] text-[var(--grey-2)]">›</span>;
 
 export function SettingsScreen() {
-  const { pop, push, openSheet, resetToTab, setWalletSegment, showToast } = useNavigation();
-  const { state, loadSampleData, clearSampleData } = useStore();
-  const hasSample = Boolean(state?.preferences.isSampleData);
+  const { pop, push, openSheet, showToast } = useNavigation();
+  const { state, mutate, scanSms, startFresh, smsMeta } = useStore();
+  const [smsOn, setSmsOn] = useState<boolean | null>(null);
+  const [version, setVersion] = useState('');
+  const [savingsOpen, setSavingsOpen] = useState(false);
+  const [draft, setDraft] = useState('');
+  const [freshOpen, setFreshOpen] = useState(false);
+  const [restoreData, setRestoreData] = useState<IntentSpendStoreState | null>(null);
+  const fileRef = useRef<HTMLInputElement>(null);
 
-  const handleToggleSample = async () => {
-    if (hasSample) {
-      await clearSampleData();
-      showToast('Sample data cleared');
-    } else {
-      await loadSampleData();
-      showToast('Loaded sample data for testing');
+  useEffect(() => {
+    void smsPermissionGranted().then(setSmsOn);
+    if (isNativeAndroidApp()) {
+      void CapApp.getInfo()
+        .then((i) => setVersion(`v${i.version} (${i.build})`))
+        .catch(() => setVersion(''));
+    } else setVersion('web preview');
+  }, []);
+
+  const prefs = state?.preferences;
+  const remindersOn = prefs?.billReminders !== false;
+  const overall = state?.budgets.find((b) => b.categoryId === 'overall');
+
+  const turnOnSms = async () => {
+    if (!isNativeAndroidApp()) {
+      showToast('SMS reading works in the Android app');
+      return;
     }
+    const res = await scanSms(30, true);
+    setSmsOn(res.granted);
+    if (!res.granted) showToast('Allow SMS in phone Settings › Apps › Intent › Permissions');
+    else showToast(res.added ? `Found ${res.added} payments` : 'SMS is on. Nothing new right now');
+  };
+
+  const toggleReminders = async () => {
+    const next = !remindersOn;
+    if (next && isNativeAndroidApp() && !(await ensureNotificationPermission())) {
+      showToast('Allow notifications for Intent in phone Settings');
+      return;
+    }
+    mutate((prev) => ({ ...prev, preferences: { ...prev.preferences, billReminders: next } }));
+    showToast(next ? 'Bill reminders on' : 'Bill reminders off');
+  };
+
+  const doBackup = async () => {
+    if (!state) return;
+    try {
+      const how = await exportBackup(state);
+      mutate((prev) => ({ ...prev, preferences: { ...prev.preferences, lastBackupAt: new Date().toISOString() } }));
+      showToast(how === 'shared' ? 'Backup ready. Save it to Drive or Files' : 'Backup downloaded');
+    } catch {
+      showToast('Could not create the backup');
+    }
+  };
+
+  const pickRestore = async (file?: File) => {
+    if (!file) return;
+    try {
+      setRestoreData(await readBackup(file));
+    } catch (e) {
+      showToast(e instanceof Error ? e.message : 'Could not read that file');
+    }
+  };
+
+  const doRestore = () => {
+    if (!restoreData) return;
+    const data = restoreData;
+    mutate(() => data);
+    setRestoreData(null);
+    showToast(`Restored ${data.transactions.length} payments`);
   };
 
   return (
@@ -23,97 +107,174 @@ export function SettingsScreen() {
       <DarkHeader title="Settings" onBack={pop} />
 
       <div className="px-[24px] pt-[12px] text-[14.5px] text-[var(--grey)]">
-        Private by default · all data stays on this phone
+        Everything stays on this phone. No account, no servers.
       </div>
 
+      <input
+        ref={fileRef}
+        type="file"
+        accept="application/json,.json"
+        className="hidden"
+        onChange={(e) => {
+          void pickRestore(e.target.files?.[0]);
+          e.target.value = '';
+        }}
+      />
+
       <DockedSheet top={148} hasFade={false}>
-        <div className="pt-[10px] pb-[44px]">
+        <div className="pt-[10px] pb-[60px]">
+          <div className="px-[20px] pt-[6px] pb-[2px] text-[13px] font-semibold text-[var(--grey-2)]">Money</div>
           <Row
             index={0}
-            icon="wallet"
+            icon="goal"
             iconTone="soft"
-            intentDot="blue"
-            title="Accounts & UPI"
-            subtitle="Manage banks, cards, cash and balances"
-            rightSlot={<span className="text-[17px] text-[var(--grey-2)]">›</span>}
-            onClick={() => {
-              resetToTab('wallet');
-              setWalletSegment('accounts');
-            }}
+            intentDot="yellow"
+            title="Monthly budget"
+            subtitle={overall ? `${formatINR(overall.monthlyCap)} a month · plus category limits` : 'Not set · Home shows what you spent'}
+            rightSlot={chevron}
+            onClick={() => push('budgets')}
           />
           <Row
             index={1}
-            icon="grid"
+            icon="wallet"
             iconTone="soft"
-            title="Categories & default intents"
-            subtitle="9 categories · 7 intent drivers"
-            rightSlot={<span className="text-[17px] text-[var(--grey-2)]">›</span>}
-            onClick={() => showToast('Category & intent defaults open in Milestone 7')}
+            title="Savings target"
+            subtitle={prefs?.monthlySavingsGoal ? `${formatINR(prefs.monthlySavingsGoal)} a month` : 'Not set'}
+            rightSlot={chevron}
+            onClick={() => {
+              setDraft(prefs?.monthlySavingsGoal ? String(prefs.monthlySavingsGoal) : '');
+              setSavingsOpen(true);
+            }}
           />
+
+          <div className="px-[20px] pt-[14px] pb-[2px] text-[13px] font-semibold text-[var(--grey-2)]">Automatic</div>
           <Row
             index={2}
             icon="sms"
             iconTone="soft"
-            intentDot="mint"
-            title="SMS reading"
-            subtitle="Auto-capture · live notifications · trusted merchants"
-            rightSlot={<span className="text-[17px] text-[var(--grey-2)]">›</span>}
-            onClick={() => openSheet('sms-review')}
+            intentDot={smsOn ? 'mint' : undefined}
+            title="Read bank SMS"
+            subtitle={
+              smsOn
+                ? `On${smsMeta.lastScanAt ? ` · checked ${ageLabel(smsMeta.lastScanAt)}` : ''}`
+                : 'Off · payments won’t add themselves'
+            }
+            rightSlot={smsOn ? chevron : <Toggle on={false} />}
+            onClick={() => (smsOn ? openSheet('sms-review') : void turnOnSms())}
           />
           <Row
             index={3}
-            icon="goal"
+            icon="bell"
             iconTone="soft"
-            intentDot="yellow"
-            title="Monthly budget & savings goal"
-            subtitle="₹80,000 budget · ₹15,000 savings target"
-            rightSlot={<span className="text-[17px] text-[var(--grey-2)]">›</span>}
-            onClick={() => push('budgets')}
+            title="Bill reminders"
+            subtitle="A notification before rent, phone and EMIs are due"
+            rightSlot={<Toggle on={remindersOn} />}
+            onClick={() => void toggleReminders()}
           />
+
+          <div className="px-[20px] pt-[14px] pb-[2px] text-[13px] font-semibold text-[var(--grey-2)]">Your data</div>
           <Row
             index={4}
             icon="download"
             iconTone="soft"
-            title="Backup & restore"
-            subtitle="Export JSON · delete stored SMS text · start fresh"
-            rightSlot={<span className="text-[17px] text-[var(--grey-2)]">›</span>}
-            onClick={() => showToast('JSON backup & restore opens in Milestone 7')}
+            title="Back up now"
+            subtitle={prefs?.lastBackupAt ? `Last backup ${ageLabel(prefs.lastBackupAt)}` : 'Never · save a copy to Drive or Files'}
+            rightSlot={chevron}
+            onClick={() => void doBackup()}
           />
           <Row
             index={5}
             icon="refresh"
             iconTone="soft"
-            title="App version & updates"
-            subtitle="v2.0.0-alpha · check GitHub APK release"
-            rightSlot={<span className="text-[17px] text-[var(--grey-2)]">›</span>}
-            onClick={() => showToast('Latest APK check')}
+            title="Restore from backup"
+            subtitle="Pick an Intent backup file"
+            rightSlot={chevron}
+            onClick={() => fileRef.current?.click()}
           />
           <Row
             index={6}
-            icon="settings"
+            icon="close"
             iconTone="soft"
-            title={hasSample ? 'Advanced · Clear sample data' : 'Advanced · Load sample data'}
-            subtitle={
-              hasSample
-                ? 'Testing sample dataset active · tap to reset empty'
-                : 'Load demo transactions, budgets & splits for testing'
-            }
-            rightSlot={<span className="text-[17px] text-[var(--grey-2)]">›</span>}
-            onClick={() => {
-              void handleToggleSample();
-            }}
+            title="Start fresh"
+            subtitle="Delete everything on this phone"
+            rightSlot={chevron}
+            onClick={() => setFreshOpen(true)}
           />
+
+          <div className="px-[20px] pt-[14px] pb-[2px] text-[13px] font-semibold text-[var(--grey-2)]">About</div>
           <Row
             index={7}
             icon="bolt"
             iconTone="soft"
-            title="Advanced · Design system showcase"
-            subtitle="Inspect all tokens, cards, swipes and keypad primitives"
-            rightSlot={<span className="text-[17px] text-[var(--grey-2)]">›</span>}
-            onClick={() => push('design-showcase')}
+            title="Intent"
+            subtitle={version || '…'}
+            rightSlot={<span className="text-[14px] font-semibold text-[var(--grey-2)]">Updates ›</span>}
+            onClick={() => window.open(RELEASES, '_blank')}
           />
+          {import.meta.env.DEV && (
+            <Row
+              index={8}
+              icon="grid"
+              iconTone="soft"
+              title="Design system (dev only)"
+              subtitle="Tokens, cards, swipes and keypad"
+              rightSlot={chevron}
+              onClick={() => push('design-showcase')}
+            />
+          )}
         </div>
       </DockedSheet>
+
+      <FormSheet
+        open={savingsOpen}
+        title="Savings target"
+        onClose={() => setSavingsOpen(false)}
+        onSave={() => {
+          const v = parseAmount(draft);
+          mutate((prev) => ({ ...prev, preferences: { ...prev.preferences, monthlySavingsGoal: v } }));
+          setSavingsOpen(false);
+        }}
+        saveLabel={draft.trim() ? 'Save target' : 'Clear target'}
+        topOffset={360}
+      >
+        <Field label="Save every month" hint="income minus spending">
+          <AmountInput value={draft} onChange={setDraft} placeholder="10000" autoFocus />
+        </Field>
+      </FormSheet>
+
+      {(freshOpen || restoreData) && (
+        <div className="absolute inset-0 z-[60] bg-[rgba(0,0,0,0.45)]">
+          <ModalSheet
+            onClose={() => {
+              setFreshOpen(false);
+              setRestoreData(null);
+            }}
+            showPeekCard={false}
+            topOffset={430}
+          >
+            <div className="px-[22px] pt-[6px] pb-[28px] flex flex-col gap-[14px]">
+              <h2 className="text-[22px] font-semibold tracking-[-0.4px] text-[var(--ink)]">
+                {restoreData ? 'Replace with this backup?' : 'Delete everything?'}
+              </h2>
+              <p className="text-[15px] leading-[1.45] text-[var(--grey-dark)]">
+                {restoreData
+                  ? `${restoreData.transactions.length} payments, ${restoreData.accounts.length} accounts. What is on this phone now will be replaced.`
+                  : `${state?.transactions.length ?? 0} payments, accounts, bills and splits will be gone. Back up first if you might want them.`}
+              </p>
+              <SwipeToConfirm
+                label={restoreData ? 'Swipe to restore' : 'Swipe to delete all'}
+                onConfirm={() => {
+                  if (restoreData) doRestore();
+                  else {
+                    setFreshOpen(false);
+                    void startFresh().then(() => showToast('Fresh start. Everything was deleted'));
+                  }
+                }}
+              />
+            </div>
+          </ModalSheet>
+        </div>
+      )}
     </div>
   );
 }

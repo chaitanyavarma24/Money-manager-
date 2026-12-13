@@ -1,15 +1,9 @@
 /** Shared donut geometry for the small Insights donut and the full-screen breakdown. */
 
-export const SLICE_COLORS = [
-  'var(--yellow)',
-  'var(--mint)',
-  'var(--blue)',
-  'var(--coral)',
-  'var(--light-pill)',
-  '#B9A6FF',
-  '#FFB86B',
-  'var(--grey-bar)',
-] as const;
+// Hex (not CSS vars) so colours can animate between states.
+export const SLICE_COLORS = ['#FCF147', '#37FFC4', '#26ABF0', '#FF6B57', '#C9B8FF', '#FFB86B', '#EDEDED', '#7FD1FF', '#B6F36B'] as const;
+export const OTHER_COLOR = '#8E8E93';
+export const DIM_COLOR = '#343437';
 
 export interface DonutSlice {
   id: string;
@@ -43,30 +37,26 @@ export function buildArcs(slices: DonutSlice[], center: number, radius: number, 
 }
 
 /** Top N categories, the rest folded into "Other". */
+/** Top N categories, the rest folded into "Other". Colours stay tied to a category across months. */
 export function toSlices(
   breakdown: Array<{ categoryId: string; amount: number }>,
   nameOf: (id: string) => string,
-  max: number
+  max: number,
+  colorOf: (id: string) => string
 ): DonutSlice[] {
   const total = breakdown.reduce((s, b) => s + b.amount, 0) || 1;
   const head = breakdown.slice(0, breakdown.length > max ? max - 1 : max);
   const rest = breakdown.slice(head.length);
-  const out: DonutSlice[] = head.map((b, i) => ({
+  const out: DonutSlice[] = head.map((b) => ({
     id: b.categoryId,
     label: nameOf(b.categoryId),
     amount: b.amount,
     pct: Math.round((b.amount / total) * 100),
-    color: SLICE_COLORS[i % SLICE_COLORS.length],
+    color: colorOf(b.categoryId),
   }));
   if (rest.length) {
     const amt = rest.reduce((s, b) => s + b.amount, 0);
-    out.push({
-      id: 'other',
-      label: 'Other',
-      amount: amt,
-      pct: Math.round((amt / total) * 100),
-      color: SLICE_COLORS[(head.length) % SLICE_COLORS.length],
-    });
+    out.push({ id: 'other', label: 'Other', amount: amt, pct: Math.round((amt / total) * 100), color: OTHER_COLOR });
   }
   return out;
 }

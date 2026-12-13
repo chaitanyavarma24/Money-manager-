@@ -13,6 +13,8 @@ import {
 import { useNavigation } from '../app/sheets';
 import { useStore } from '../app/store';
 import { buildUpiPaymentUri, isNativeAndroidApp } from '../services/androidBridge';
+import { newId } from '../app/store';
+import { personId, whatsappReminder } from '../app/domain';
 import { hapticLight } from '../services/haptics';
 import type { IntentType } from '../types/finance';
 import {
@@ -61,12 +63,22 @@ interface PaySheetProps {
 }
 
 export function PaySheetScreen({
-  payeeName = 'Chai Point',
-  payeeVpa = 'chaipoint@okicici',
+  payeeName: payeeNameProp = '',
+  payeeVpa: payeeVpaProp = '',
   demoAmount,
 }: PaySheetProps) {
   const { pop, openSheet, triggerLoggedReveal, showToast } = useNavigation();
-  const { state, addTransaction } = useStore();
+  const { state, addTransaction, mutate } = useStore();
+  const [nameInput, setNameInput] = useState(payeeNameProp);
+  const knownVpa = useMemo(() => {
+    if (payeeVpaProp || !state || !payeeNameProp) return '';
+    const n = payeeNameProp.trim().toLowerCase();
+    return state.transactions.find((t) => t.upiVpa && t.title.trim().toLowerCase() === n)?.upiVpa ?? '';
+  }, [state, payeeVpaProp, payeeNameProp]);
+  const [vpaInput, setVpaInput] = useState(payeeVpaProp);
+  const payeeName = nameInput.trim() || (vpaInput.includes('@') ? vpaInput.split('@')[0] : '');
+  const payeeVpa = (vpaInput || knownVpa).trim().toLowerCase();
+  const hasVpa = /^[a-z0-9._-]+@[a-z][a-z0-9]+$/i.test(payeeVpa);
   const reduced = useReducedMotion();
 
   const defaultUpiAccount = useMemo(() => {
@@ -85,7 +97,8 @@ export function PaySheetScreen({
   );
   const [accountId, setAccountId] = useState<string>(() => defaultUpiAccount?.id ?? '');
   const [categoryId, setCategoryId] = useState<string>(() => guessedCategory?.id ?? '');
-  const [intent, setIntent] = useState<IntentType>('impulsive');
+  // Start from what the category usually is; never assume a payment was impulsive.
+  const [intent, setIntent] = useState<IntentType>(() => guessedCategory?.defaultIntent ?? 'optional');
   const [intentOverridden, setIntentOverridden] = useState(false);
   const [showMoreIntents, setShowMoreIntents] = useState(false);
   const [pickerOpen, setPickerOpen] = useState<'account' | 'category' | null>(null);
@@ -185,39 +198,89 @@ export function PaySheetScreen({
     const finalIntent: IntentType = mode === 'request' ? 'planned' : intent;
     const intentLabel = INTENT_META[finalIntent]?.shortLabel ?? finalIntent;
 
-    addTransaction(
-      {
-        type: mode === 'request' ? 'income' : 'expense',
-        amount: evaluated.value,
-        title: payeeName,
-        categoryId: finalCatId,
-        accountId: finalAccId,
-        intent: finalIntent,
-        source: 'qr',
-        upiVpa: payeeVpa,
-        status: mode === 'pay' ? 'pending_payment' : 'done',
-        notes: payeeVpa ? `UPI · ${payeeVpa}` : '',
-      },
-      (err) => showToast(err)
-    );
+    if (!payeeName) {
+      triggerBlockedShake();
+      showToast('Who is this for? Add a name or UPI ID');
+      return;
+    }
+    const pid = personId(payeeName);
 
-    if (mode === 'pay' && payeeVpa.includes('@')) {
-      const uri = buildUpiPaymentUri({
-        pa: payeeVpa,
-        pn: payeeName,
-        am: evaluated.value,
-        tn: `Intent: ${intentLabel}`,
-      });
-      // Copy nothing; launch native UPI chooser on Android devices
-      if (isNativeAndroidApp() || /android/i.test(navigator.userAgent)) {
-        window.location.href = uri;
+    if (mode === 'request') {
+      // Asking for money is not income yet: it is someone who owes you.
+      mutate((prev) => ({
+        ...prev,
+        debts: [
+          {
+            id: newId('debt'),
+            direction: 'owed_to_me',
+            personName: payeeName,
+            title: 'Requested',
+            totalAmount: evaluated.value,
+            paidAmount: 0,
+            status: 'open',
+            notes: hasVpa ? `UPI · ${payeeVpa}` : '',
+            createdAt: new Date().toISOString(),
+          },
+          ...prev.debts,
+        ],
+      }));
+      whatsappReminder(payeeName, evaluated.value);
+    } else {
+      addTransaction(
+        {
+          type: 'expense',
+          amount: evaluated.value,
+          title: payeeName,
+          categoryId: finalCatId,
+          accountId: finalAccId,
+          intent: finalIntent,
+          source: hasVpa ? 'qr' : 'manual',
+          upiVpa: hasVpa ? payeeVpa : undefined,
+          // Waits for the bank SMS only when a UPI app actually handles it.
+          status: hasVpa ? 'pending_payment' : 'done',
+          notes: hasVpa ? `UPI · ${payeeVpa}` : '',
+        },
+        (err) => showToast(err)
+      );
+      // Paying back a friend clears what you owed them, oldest first.
+      if (state) {
+        let left = evaluated.value;
+        const owed = state.debts
+          .filter((d) => d.status === 'open' && d.direction === 'i_owe' && personId(d.personName) === pid)
+          .sort((a, b) => a.createdAt.localeCompare(b.createdAt));
+        if (owed.length) {
+          const updates = new Map<string, number>();
+          for (const d of owed) {
+            if (left <= 0) break;
+            const due = d.totalAmount - d.paidAmount;
+            const pay = Math.min(due, left);
+            updates.set(d.id, d.paidAmount + pay);
+            left -= pay;
+          }
+          mutate((prev) => ({
+            ...prev,
+            debts: prev.debts.map((d) =>
+              updates.has(d.id)
+                ? {
+                    ...d,
+                    paidAmount: updates.get(d.id)!,
+                    status: updates.get(d.id)! >= d.totalAmount - 0.01 ? 'settled' : 'open',
+                  }
+                : d
+            ),
+          }));
+        }
+      }
+      if (hasVpa) {
+        const uri = buildUpiPaymentUri({ pa: payeeVpa, pn: payeeName, am: evaluated.value, tn: `Intent: ${intentLabel}` });
+        if (isNativeAndroidApp() || /android/i.test(navigator.userAgent)) window.location.href = uri;
       }
     }
 
     triggerLoggedReveal(origin, {
       amount: evaluated.value,
       subtitle: `${mode === 'pay' ? 'Paid to' : 'Requested from'} ${payeeName} · ${intentLabel}`,
-      nudgeLine: mode === 'pay' ? 'Pending bank SMS match' : 'UPI request logged',
+      nudgeLine: mode === 'pay' ? (hasVpa ? 'Confirms when the bank SMS lands' : 'Logged as paid') : `${payeeName} owes you now`,
       tone: mode === 'request' ? 'mint' : mapIntentToDotTone(finalIntent),
     });
   };
@@ -269,9 +332,31 @@ export function PaySheetScreen({
                   onClick={() => setPickerOpen((p) => (p === 'account' ? null : 'account'))}
                   className="intent-press bg-transparent border-0 text-[15px] font-medium text-[var(--grey-icon)] cursor-pointer"
                 >
-                  {payeeName} · {mode === 'pay' ? 'from' : 'to'}{' '}
+                  {payeeName || 'New payment'} · {mode === 'pay' ? 'from' : 'to'}{' '}
                   {selectedAccount?.name ?? 'UPI'} ⌄
                 </button>
+                {(!payeeNameProp || (!payeeVpaProp && !knownVpa)) && (
+                  <div className="flex gap-[6px] justify-center mt-[8px] px-[18px]">
+                    {!payeeNameProp && (
+                      <input
+                        value={nameInput}
+                        onChange={(e) => setNameInput(e.target.value)}
+                        placeholder="Name"
+                        maxLength={30}
+                        className="w-[120px] h-[36px] rounded-full bg-[var(--soft)] px-[14px] border-0 outline-none text-[14px] text-[var(--ink)]"
+                      />
+                    )}
+                    {mode === 'pay' && (
+                      <input
+                        value={vpaInput}
+                        onChange={(e) => setVpaInput(e.target.value.replace(/\s/g, ''))}
+                        placeholder="UPI ID, or leave for cash"
+                        autoCapitalize="off"
+                        className="flex-1 max-w-[230px] h-[36px] rounded-full bg-[var(--soft)] px-[14px] border-0 outline-none text-[14px] text-[var(--ink)]"
+                      />
+                    )}
+                  </div>
+                )}
               </div>
 
               <motion.div style={{ x: shakeX }} className="intent-calc-hero relative text-center mt-[26px]">

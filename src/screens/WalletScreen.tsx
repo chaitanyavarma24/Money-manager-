@@ -20,6 +20,7 @@ import {
   ACCOUNT_KIND_LABEL,
   accountBalance,
   accountTag,
+  cardSpentThisMonth,
   advanceDueDate,
   cardColor,
   daysUntil,
@@ -103,7 +104,8 @@ export function WalletScreen() {
       setDName(next.item.name);
       setDKind(next.item.kind);
       setDTag(next.item.lastFourDigits ?? '');
-      setDAmount(next.item.openingBalance ? String(next.item.openingBalance) : '');
+      const cur = state ? accountBalance(state, next.item.id) : null;
+      setDAmount(cur !== null && next.item.kind !== 'card' ? String(cur) : '');
     }
     if (next.kind === 'goal' && next.item) {
       setDName(next.item.title);
@@ -133,12 +135,21 @@ export function WalletScreen() {
     const name = dName.trim();
     if (!name) return;
     const item = editor?.kind === 'account' ? editor.item : undefined;
+    const typed = dAmount.trim() === '' ? null : Number.parseFloat(dAmount);
+    const current = item && state ? accountBalance(state, item.id) : null;
+    const changed = typed !== null && Number.isFinite(typed) && typed !== current;
     const next: PaymentAccount = {
       id: item?.id ?? newId('acc'),
       name,
       kind: dKind,
-      openingBalance: Number.parseFloat(dAmount) || 0,
+      openingBalance: item?.openingBalance ?? 0,
       lastFourDigits: dKind === 'cash' ? undefined : dTag.trim() || undefined,
+      balanceAnchor:
+        dKind === 'card'
+          ? undefined
+          : changed
+            ? { amount: typed as number, at: new Date().toISOString(), source: 'you' }
+            : item?.balanceAnchor,
     };
     mutate((prev) => ({
       ...prev,
@@ -346,8 +357,11 @@ export function WalletScreen() {
           {state &&
             accounts.map((acc, i) => {
               const color = cardColor(i);
-              const { whole, decimals } = formatRupeesParts(accountBalance(state, acc.id));
-              const negative = accountBalance(state, acc.id) < 0;
+              const bal = acc.kind === 'card' ? null : accountBalance(state, acc.id);
+              const shown = acc.kind === 'card' ? cardSpentThisMonth(state, acc.id) : bal ?? 0;
+              const { whole, decimals } = formatRupeesParts(shown);
+              const negative = bal !== null && bal < 0;
+              const anchor = acc.balanceAnchor;
               return (
                 <div key={acc.id} className="mx-[24px] mb-[26px]">
                   <GlossyCard color={color} index={i} height={150} radius={24} overflowVisible>
@@ -364,13 +378,28 @@ export function WalletScreen() {
                           </span>
                           <span className="shrink-0">{accountTag(acc)}</span>
                         </div>
-                        <div className="text-[30px] font-semibold tracking-[-0.8px] mt-[14px] leading-none tabular-nums">
-                          {negative && acc.kind !== 'card' ? '−' : ''}₹{whole}
-                          <small className="text-[17px] opacity-55">.{decimals}</small>
-                          {negative && acc.kind === 'card' && (
-                            <span className="text-[15px] font-medium opacity-60 tracking-normal"> due</span>
-                          )}
-                        </div>
+                        {acc.kind !== 'card' && bal === null ? (
+                          <div className="mt-[12px]">
+                            <div className="text-[24px] font-semibold tracking-[-0.6px] leading-none">Set balance</div>
+                            <div className="text-[13px] opacity-60 mt-[6px]">Tap to type it, or the next bank SMS fills it in</div>
+                          </div>
+                        ) : (
+                          <>
+                            <div className="text-[30px] font-semibold tracking-[-0.8px] mt-[14px] leading-none tabular-nums">
+                              {negative ? '−' : ''}₹{whole}
+                              <small className="text-[17px] opacity-55">.{decimals}</small>
+                            </div>
+                            <div className="text-[12.5px] opacity-60 mt-[6px]">
+                              {acc.kind === 'card'
+                                ? 'spent on this card this month'
+                                : anchor
+                                  ? `${anchor.source === 'sms' ? 'from bank SMS' : 'you set it'} ${shortDate(anchor.at.slice(0, 10))} · kept up to date`
+                                  : acc.kind === 'cash'
+                                    ? 'cash in hand, from what you logged'
+                                    : 'from the balance you set'}
+                            </div>
+                          </>
+                        )}
                       </button>
 
                       <div className="absolute left-[12px] bottom-[-14px] flex gap-[10px] z-20">
@@ -619,9 +648,11 @@ export function WalletScreen() {
             />
           </Field>
         )}
-        <Field label="Balance when you started" hint="optional">
-          <AmountInput value={dAmount} onChange={setDAmount} />
-        </Field>
+        {dKind !== 'card' && (
+          <Field label="Balance right now" hint={dKind === 'cash' ? 'in your wallet' : 'bank SMS keeps it updated'}>
+            <AmountInput value={dAmount} onChange={setDAmount} placeholder="skip if unsure" />
+          </Field>
+        )}
       </FormSheet>
 
       <FormSheet

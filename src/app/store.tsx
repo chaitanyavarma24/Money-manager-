@@ -11,12 +11,12 @@ import {
 import {
   loadInitialState,
   resetToEmptyState,
-  resetToSampleState,
   writeEntireState,
 } from '../services/storage';
 import type {
   BudgetRule,
   IntentSpendStoreState,
+  PaymentAccount,
   Transaction,
 } from '../types/finance';
 
@@ -29,7 +29,7 @@ import {
   type ScanResult,
   type SmsMeta,
 } from '../ingestion';
-import { readNativeBankSms } from '../services/androidBridge';
+import { readNativeBankSms, takeIncomingSms } from '../services/androidBridge';
 
 export interface SmsScanOutcome {
   supported: boolean;
@@ -76,8 +76,8 @@ interface StoreContextValue {
     warningPercent: number;
   }) => void;
   deleteBudgetRule: (id: string) => void;
-  clearSampleData: () => Promise<void>;
-  loadSampleData: () => Promise<void>;
+  /** Wipes everything on this phone and starts empty. */
+  startFresh: () => Promise<void>;
   /** Generic optimistic write for accounts, goals, bills, debts, preferences. */
   mutate: (updater: (prev: IntentSpendStoreState) => IntentSpendStoreState) => void;
   /** Bank SMS waiting for review */
@@ -315,7 +315,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     [commit]
   );
 
-  const clearSampleData = useCallback(async () => {
+  const startFresh = useCallback(async () => {
     const fresh = await resetToEmptyState();
     smsStore.clearAll();
     setSmsQueue([]);
@@ -323,10 +323,6 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     setState(fresh);
   }, []);
 
-  const loadSampleData = useCallback(async () => {
-    const seeded = await resetToSampleState();
-    setState(seeded);
-  }, []);
 
   const ingestRawSms = useCallback((messages: RawSms[]): ScanResult | null => {
     const current = stateRef.current;
@@ -339,10 +335,13 @@ export function StoreProvider({ children }: { children: ReactNode }) {
 
   const scanSms = useCallback(
     async (daysBack = 30, prompt = false): Promise<SmsScanOutcome> => {
+      const incoming = await takeIncomingSms();
       const res = await readNativeBankSms(daysBack, prompt);
-      if (!res.supported || !res.granted) return { supported: res.supported, granted: res.granted, added: 0 };
+      if (!res.supported || (!res.granted && incoming.length === 0)) {
+        return { supported: res.supported, granted: res.granted, added: 0 };
+      }
       const out = ingestRawSms(
-        res.messages.map((m) => ({ id: m.id, sender: m.address, body: m.body, timestamp: m.date }))
+        [...incoming, ...res.messages].map((m) => ({ id: m.id, sender: m.address, body: m.body, timestamp: m.date }))
       );
       return { supported: true, granted: true, added: out?.added ?? 0 };
     },
@@ -364,6 +363,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       const createdTxIds: string[] = [];
       const confirmed: Array<{ id: string; before: Transaction }> = [];
       const createdAccountIds: string[] = [];
+      const prevAnchors = new Map<string, PaymentAccount['balanceAnchor']>();
       commit((prev) => {
         const accounts = [...prev.accounts];
         for (const it of items) {
@@ -408,7 +408,16 @@ export function StoreProvider({ children }: { children: ReactNode }) {
           createdTxIds.push(tx.id);
           additions.push(tx);
         }
-        return { ...prev, accounts, transactions: [...additions, ...transactions] };
+        // Latest "Avl Bal" per account becomes that account's known balance.
+        const anchored = accounts.map((acc) => {
+          const best = items
+            .filter((it) => it.accountId === acc.id && typeof it.balanceAfter === 'number')
+            .sort((a, b) => b.dateIso.localeCompare(a.dateIso))[0];
+          if (!best || (acc.balanceAnchor && acc.balanceAnchor.at >= best.dateIso)) return acc;
+          if (!prevAnchors.has(acc.id)) prevAnchors.set(acc.id, acc.balanceAnchor);
+          return { ...acc, balanceAnchor: { amount: best.balanceAfter as number, at: best.dateIso, source: 'sms' as const } };
+        });
+        return { ...prev, accounts: anchored, transactions: [...additions, ...transactions] };
       });
       for (const it of items) {
         smsStore.learn(it.merchantKey, { categoryId: it.categoryId, intent: it.intent, title: it.merchant });
@@ -423,7 +432,9 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       return () => {
         commit((prev) => ({
           ...prev,
-          accounts: prev.accounts.filter((a) => !createdAccountIds.includes(a.id)),
+          accounts: prev.accounts
+            .filter((a) => !createdAccountIds.includes(a.id))
+            .map((a) => (prevAnchors.has(a.id) ? { ...a, balanceAnchor: prevAnchors.get(a.id) } : a)),
           transactions: prev.transactions
             .filter((t) => !createdTxIds.includes(t.id))
             .map((t) => confirmed.find((c) => c.id === t.id)?.before ?? t),
@@ -450,8 +461,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       restoreTransaction,
       upsertBudgetRule,
       deleteBudgetRule,
-      clearSampleData,
-      loadSampleData,
+      startFresh,
       mutate: commit,
       smsQueue,
       smsMeta,
@@ -470,8 +480,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       restoreTransaction,
       upsertBudgetRule,
       deleteBudgetRule,
-      clearSampleData,
-      loadSampleData,
+      startFresh,
       commit,
       smsQueue,
       smsMeta,

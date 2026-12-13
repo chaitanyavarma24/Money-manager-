@@ -12,9 +12,42 @@ interface SmsReaderPluginInterface {
     granted: boolean;
     messages: NativeSmsItem[];
   }>;
+  takeIncoming(): Promise<{ messages: NativeSmsItem[] }>;
+  consumeLaunchRoute(): Promise<{ route?: string | null }>;
+  permissionStatus(): Promise<{ granted: boolean }>;
 }
 
 const SmsReader = registerPlugin<SmsReaderPluginInterface>('SmsReader');
+
+/** Bank SMS caught by the background receiver while the app was closed. */
+export async function takeIncomingSms(): Promise<NativeSmsItem[]> {
+  if (!isNativeAndroidApp()) return [];
+  try {
+    const res = await SmsReader.takeIncoming();
+    return Array.isArray(res.messages) ? res.messages : [];
+  } catch {
+    return [];
+  }
+}
+
+/** Screen a notification asked to open (e.g. "sms-review"). */
+export async function consumeLaunchRoute(): Promise<string | null> {
+  if (!isNativeAndroidApp()) return null;
+  try {
+    return (await SmsReader.consumeLaunchRoute()).route ?? null;
+  } catch {
+    return null;
+  }
+}
+
+export async function smsPermissionGranted(): Promise<boolean> {
+  if (!isNativeAndroidApp()) return false;
+  try {
+    return Boolean((await SmsReader.permissionStatus()).granted);
+  } catch {
+    return false;
+  }
+}
 
 export function isNativeAndroidApp(): boolean {
   return Capacitor.isNativePlatform() && Capacitor.getPlatform() === 'android';

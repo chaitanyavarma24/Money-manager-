@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react';
 import { App as CapApp } from '@capacitor/app';
-import { isNativeAndroidApp } from '../services/androidBridge';
+import { consumeLaunchRoute, isNativeAndroidApp } from '../services/androidBridge';
+import { ensureNotificationPermission, onNotificationTap, scheduleBillReminders } from '../services/notifications';
 import { useNavigation } from './sheets';
 import { useStore } from './store';
 
@@ -25,13 +26,15 @@ export function useNativeLifecycle(): void {
     if (firstTime) {
       mutate((prev) => ({ ...prev, preferences: { ...prev.preferences, smsPromptedAt: new Date().toISOString() } }));
     }
-    void scanSms(firstTime ? 30 : 3, firstTime).then((res) => {
-      if (res.added > 0) {
-        navRef.current.showToast(
-          firstTime ? `Found ${res.added} payments in your SMS` : `${res.added} new from SMS`
-        );
+    void (async () => {
+      const res = await scanSms(firstTime ? 30 : 3, firstTime);
+      if (firstTime) await ensureNotificationPermission();
+      const route = await consumeLaunchRoute();
+      if (route === 'sms-review') navRef.current.openSheet('sms-review');
+      else if (res.added > 0) {
+        navRef.current.showToast(firstTime ? `Found ${res.added} payments in your SMS` : `${res.added} new from SMS`);
       }
-    });
+    })();
   }, [loading, state, scanSms, mutate]);
 
   // Resume scan
@@ -39,14 +42,36 @@ export function useNativeLifecycle(): void {
     if (!isNativeAndroidApp()) return;
     const sub = CapApp.addListener('appStateChange', ({ isActive }) => {
       if (!isActive) return;
-      void scanSms(3).then((res) => {
-        if (res.added > 0) navRef.current.showToast(`${res.added} new from SMS`);
-      });
+      void (async () => {
+        const res = await scanSms(3);
+        const route = await consumeLaunchRoute();
+        if (route === 'sms-review') navRef.current.openSheet('sms-review');
+        else if (res.added > 0) navRef.current.showToast(`${res.added} new from SMS`);
+      })();
     });
     return () => {
       void sub.then((h) => h.remove());
     };
   }, [scanSms]);
+
+  // Bill reminders follow the bills list and the setting
+  const recurring = state?.recurring;
+  const billsOn = state?.preferences.billReminders !== false;
+  useEffect(() => {
+    if (!isNativeAndroidApp() || !recurring) return;
+    void scheduleBillReminders(recurring, billsOn);
+  }, [recurring, billsOn]);
+
+  useEffect(
+    () =>
+      onNotificationTap((extra) => {
+        if (extra.route === 'bills') {
+          navRef.current.resetToTab('wallet');
+          navRef.current.setWalletSegment('bills');
+        }
+      }),
+    []
+  );
 
   // Hardware back
   useEffect(() => {

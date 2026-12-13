@@ -26,6 +26,8 @@ export interface ParsedSms {
   isCard: boolean;
   bank?: string;
   upiRef?: string;
+  /** Bank balance after this payment, when the SMS says it ("Avl Bal Rs 12,345") */
+  balanceAfter?: number;
   dateIso: string;
   sender?: string;
   body: string;
@@ -267,6 +269,15 @@ export function extractMerchant(text: string, type: 'expense' | 'income'): { mer
   return { merchant: type === 'income' ? 'Money received' : 'Payment', vpa };
 }
 
+export function extractBalance(text: string): number | undefined {
+  const m = text.match(
+    /\b(?:avl\.?|avail(?:able)?\.?|a\/c|clear|total)?\s*bal(?:ance)?\.?\s*(?:is|:|-)?\s*(?:rs\.?|inr|₹)\s*:?\s*(-?[0-9][0-9,]*(?:\.[0-9]{1,2})?)/i
+  );
+  if (!m) return undefined;
+  const n = Number(m[1].replace(/,/g, ''));
+  return Number.isFinite(n) ? n : undefined;
+}
+
 export function parseSms(raw: RawSms): ParseResult {
   const body = raw.body.replace(/\r/g, '').trim();
   if (body.length < 15) return { ok: false, reason: 'not-money' };
@@ -303,6 +314,7 @@ export function parseSms(raw: RawSms): ParseResult {
       isCard,
       bank: bankOf(body, raw.sender),
       upiRef: ref,
+      balanceAfter: isCard ? undefined : extractBalance(body),
       dateIso,
       sender: raw.sender,
       body,

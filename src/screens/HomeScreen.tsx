@@ -24,7 +24,7 @@ const BUBBLE_COLORS = [
 
 export function HomeScreen() {
   const { push, openSheet, showToast, resetToTab, setWalletSegment } = useNavigation();
-  const { state, loading, pendingSmsCount, clearSampleData } = useStore();
+  const { state, loading, pendingSmsCount } = useStore();
   const reduced = useReducedMotion();
 
   const currentMonthKey = useMemo(() => getMonthKey(new Date()), []);
@@ -74,7 +74,6 @@ export function HomeScreen() {
 
   const topCategories = analytics?.categoryBreakdown.slice(0, 3) ?? [];
   const extraCategoriesCount = Math.max(0, (analytics?.categoryBreakdown.length ?? 0) - 3);
-  const isSampleData = Boolean(state?.preferences.isSampleData);
 
   const handleBellTap = () => {
     const parts: string[] = [];
@@ -98,19 +97,6 @@ export function HomeScreen() {
         />
 
         <div className="flex items-center gap-[8px]">
-          {isSampleData && (
-            <button
-              type="button"
-              onClick={() => {
-                void clearSampleData();
-                showToast('Sample data cleared');
-              }}
-              className="intent-press h-[30px] px-[12px] rounded-full bg-[var(--card)] text-[12.5px] font-medium text-[var(--grey)] inline-flex items-center gap-[6px] border-0 cursor-pointer"
-            >
-              <span>Sample data</span>
-              <span className="text-[var(--yellow)] font-semibold">· Clear</span>
-            </button>
-          )}
 
           <button
             type="button"

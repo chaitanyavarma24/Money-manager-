@@ -16,14 +16,36 @@ export function cardColor(index: number): GlossyCardColor {
 
 /* ---------- Accounts ---------- */
 
-export function accountBalance(state: IntentSpendStoreState, accountId: string): number {
+/**
+ * Current balance, or null when we honestly don't know it yet (no balance typed
+ * and no bank SMS with "Avl Bal"). Cards show what you spent this month instead.
+ */
+export function accountBalance(state: IntentSpendStoreState, accountId: string): number | null {
   const acc = state.accounts.find((a) => a.id === accountId);
-  let bal = acc?.openingBalance ?? 0;
+  if (!acc) return null;
+  const anchor = acc.balanceAnchor;
+  const known = Boolean(anchor) || acc.kind === 'cash' || acc.openingBalance !== 0;
+  if (!known) return null;
+  let bal = anchor ? anchor.amount : acc.openingBalance;
+  const after = anchor ? new Date(anchor.at).getTime() : -Infinity;
   for (const tx of state.transactions) {
     if (tx.accountId !== accountId || tx.status === 'pending_payment') continue;
+    if (new Date(tx.date).getTime() <= after) continue;
     bal += tx.type === 'income' ? tx.amount : -tx.amount;
   }
   return Math.round(bal * 100) / 100;
+}
+
+export function cardSpentThisMonth(state: IntentSpendStoreState, accountId: string, now = new Date()): number {
+  const y = now.getFullYear();
+  const m = now.getMonth();
+  let sum = 0;
+  for (const tx of state.transactions) {
+    if (tx.accountId !== accountId || tx.type !== 'expense' || tx.status === 'pending_payment') continue;
+    const d = new Date(tx.date);
+    if (d.getFullYear() === y && d.getMonth() === m) sum += tx.amount;
+  }
+  return Math.round(sum * 100) / 100;
 }
 
 export function accountTag(acc: PaymentAccount): string {

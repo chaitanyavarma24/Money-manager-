@@ -20,11 +20,45 @@ import java.util.Locale;
     permissions = {
         @Permission(
             alias = "sms",
-            strings = { Manifest.permission.READ_SMS }
+            strings = { Manifest.permission.READ_SMS, Manifest.permission.RECEIVE_SMS }
         )
     }
 )
 public class SmsReaderPlugin extends Plugin {
+
+    /** Route asked for by a notification tap, read once by the app. */
+    static volatile String pendingRoute = null;
+
+    @PluginMethod
+    public void consumeLaunchRoute(PluginCall call) {
+        JSObject ret = new JSObject();
+        ret.put("route", pendingRoute);
+        pendingRoute = null;
+        call.resolve(ret);
+    }
+
+    @PluginMethod
+    public void permissionStatus(PluginCall call) {
+        JSObject ret = new JSObject();
+        ret.put("granted", getPermissionState("sms") == PermissionState.GRANTED);
+        call.resolve(ret);
+    }
+
+    /** SMS saved by SmsReceiver while the app was closed. Cleared once read. */
+    @PluginMethod
+    public void takeIncoming(PluginCall call) {
+        android.content.SharedPreferences sp = getContext()
+            .getSharedPreferences(SmsReceiver.PREFS, android.content.Context.MODE_PRIVATE);
+        JSArray out = new JSArray();
+        try {
+            org.json.JSONArray arr = new org.json.JSONArray(sp.getString(SmsReceiver.KEY, "[]"));
+            for (int i = 0; i < arr.length(); i++) out.put(arr.get(i));
+        } catch (Exception ignored) { }
+        sp.edit().putString(SmsReceiver.KEY, "[]").apply();
+        JSObject ret = new JSObject();
+        ret.put("messages", out);
+        call.resolve(ret);
+    }
 
     @PluginMethod
     public void getRecentMessages(PluginCall call) {
