@@ -7,6 +7,7 @@ import type {
 } from '../types/finance';
 import type { GlossyCardColor, IntentDotTone } from '../design';
 import { toLocalYmd } from '../utils/financeHelpers';
+import { openExternal } from '../services/androidBridge';
 
 export const CARD_COLORS: GlossyCardColor[] = ['yellow', 'mint', 'blue'];
 
@@ -187,5 +188,5 @@ export function ageLabel(iso: string, now = new Date()): string {
 export function whatsappReminder(name: string, amount: number, reason?: string): void {
   const amt = `₹${Math.round(amount).toLocaleString('en-IN')}`;
   const text = `Hey ${firstName(name)}, small reminder for ${amt}${reason ? ` (${reason})` : ''}. UPI whenever you're free 🙂`;
-  window.open(`https://wa.me/?text=${encodeURIComponent(text)}`, '_blank');
+  openExternal(`https://wa.me/?text=${encodeURIComponent(text)}`);
 }

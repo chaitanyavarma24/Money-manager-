@@ -140,6 +140,13 @@ const OLD_SAMPLE_IDS = new Set(
     'goal-ipo goal-buy-monitor goal-emergency'
   ).split(' ')
 );
+const OLD_SAMPLE_BUDGETS: Record<string, number> = {
+  'bud-overall': 45000,
+  'bud-dining': 6500,
+  'bud-shopping': 5000,
+  'bud-social': 4500,
+  'bud-groceries': 8000,
+};
 const OLD_SAMPLE_ACCOUNTS = new Set(['acc-hdfc-bank', 'acc-gpay-upi', 'acc-phonepe-upi', 'acc-icici-card']);
 
 function stripOldSampleData(raw: Partial<IntentSpendStoreState>): Partial<IntentSpendStoreState> {
@@ -154,8 +161,14 @@ function stripOldSampleData(raw: Partial<IntentSpendStoreState>): Partial<Intent
     debts: keep(raw.debts),
     goals: keep(raw.goals),
     accounts: (raw.accounts ?? []).filter((a) => !OLD_SAMPLE_ACCOUNTS.has(a.id) || used.has(a.id)),
-    budgets: flagged ? [] : raw.budgets,
+    // Only drop a budget if it is still exactly the old sample value; anything the user changed stays.
+    budgets: flagged ? (raw.budgets ?? []).filter((b) => OLD_SAMPLE_BUDGETS[b.id] !== b.monthlyCap) : raw.budgets,
   };
+}
+
+/** Brings any saved or backed-up state (old app versions included) to the current shape. */
+export function normalizeState(input: Partial<IntentSpendStoreState>): IntentSpendStoreState {
+  return migrateLoadedState(input);
 }
 
 function migrateLoadedState(input: Partial<IntentSpendStoreState>): IntentSpendStoreState {

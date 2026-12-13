@@ -1,5 +1,4 @@
 import { useEffect, useRef, useState } from 'react';
-import { App as CapApp } from '@capacitor/app';
 import { AmountInput, DockedSheet, Field, FormSheet, ModalSheet, Row, SwipeToConfirm, parseAmount } from '../design';
 import { useNavigation } from '../app/sheets';
 import { useStore } from '../app/store';
@@ -9,9 +8,9 @@ import { exportBackup, readBackup } from '../services/backup';
 import { isNativeAndroidApp, smsPermissionGranted } from '../services/androidBridge';
 import { ensureNotificationPermission } from '../services/notifications';
 import { formatINR } from '../utils/financeIntelligence';
+import { checkForUpdate, openUpdate, type UpdateInfo } from '../services/updates';
 import type { IntentSpendStoreState } from '../types/finance';
 
-const RELEASES = 'https://github.com/chaitanyavarma24/money-manager-/releases';
 
 function Toggle({ on }: { on: boolean }) {
   return (
@@ -33,7 +32,8 @@ export function SettingsScreen() {
   const { pop, push, openSheet, showToast } = useNavigation();
   const { state, mutate, scanSms, startFresh, smsMeta } = useStore();
   const [smsOn, setSmsOn] = useState<boolean | null>(null);
-  const [version, setVersion] = useState('');
+  const [update, setUpdate] = useState<UpdateInfo | null>(null);
+  const [checking, setChecking] = useState(false);
   const [savingsOpen, setSavingsOpen] = useState(false);
   const [draft, setDraft] = useState('');
   const [freshOpen, setFreshOpen] = useState(false);
@@ -42,12 +42,21 @@ export function SettingsScreen() {
 
   useEffect(() => {
     void smsPermissionGranted().then(setSmsOn);
-    if (isNativeAndroidApp()) {
-      void CapApp.getInfo()
-        .then((i) => setVersion(`v${i.version} (${i.build})`))
-        .catch(() => setVersion(''));
-    } else setVersion('web preview');
+    void checkForUpdate().then(setUpdate);
   }, []);
+
+  const onVersionTap = async () => {
+    if (update?.available) {
+      openUpdate(update);
+      return;
+    }
+    setChecking(true);
+    const res = await checkForUpdate();
+    setChecking(false);
+    setUpdate(res);
+    if (res.available) showToast(`v${res.latest} is ready. Tap again to install`);
+    else showToast(res.error ?? "You're on the latest version");
+  };
 
   const prefs = state?.preferences;
   const remindersOn = prefs?.billReminders !== false;
@@ -206,10 +215,23 @@ export function SettingsScreen() {
             index={7}
             icon="bolt"
             iconTone="soft"
-            title="Intent"
-            subtitle={version || '…'}
-            rightSlot={<span className="text-[14px] font-semibold text-[var(--grey-2)]">Updates ›</span>}
-            onClick={() => window.open(RELEASES, '_blank')}
+            intentDot={update?.available ? 'yellow' : undefined}
+            title={update?.available ? `Update to v${update.latest}` : 'Intent'}
+            subtitle={
+              !update
+                ? 'Checking…'
+                : update.current === 'web'
+                  ? 'Web preview'
+                  : update.available
+                    ? `You have v${update.current}. Your data stays when you update`
+                    : `v${update.current}${update.latest ? ' · latest' : ''}`
+            }
+            rightSlot={
+              <span className="text-[14px] font-semibold text-[var(--grey-2)]">
+                {checking ? 'Checking' : update?.available ? 'Install ›' : 'Check ›'}
+              </span>
+            }
+            onClick={() => void onVersionTap()}
           />
           {import.meta.env.DEV && (
             <Row

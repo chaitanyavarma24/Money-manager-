@@ -2,6 +2,7 @@ import { Directory, Encoding, Filesystem } from '@capacitor/filesystem';
 import { Share } from '@capacitor/share';
 import type { IntentSpendStoreState } from '../types/finance';
 import { isNativeAndroidApp } from './androidBridge';
+import { normalizeState } from './storage';
 
 export interface BackupFile {
   app: 'intent';
@@ -44,10 +45,11 @@ export async function readBackup(file: File): Promise<IntentSpendStoreState> {
   } catch {
     throw new Error('That file is not a backup');
   }
-  const p = parsed as Partial<BackupFile>;
-  const data = p?.data;
-  if (p?.app !== 'intent' || !data || !Array.isArray(data.transactions) || !Array.isArray(data.categories)) {
+  // New backups wrap the data; backups from the first IntentSpend version are the bare state.
+  const p = parsed as Partial<BackupFile> & Partial<IntentSpendStoreState>;
+  const data = (p?.app === 'intent' ? p.data : p) as Partial<IntentSpendStoreState> | undefined;
+  if (!data || !Array.isArray(data.transactions) || !Array.isArray(data.categories)) {
     throw new Error('That file is not an Intent backup');
   }
-  return data;
+  return normalizeState(data);
 }
