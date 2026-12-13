@@ -2,6 +2,7 @@ import { useEffect, useRef } from 'react';
 import { App as CapApp } from '@capacitor/app';
 import { consumeLaunchRoute, isNativeAndroidApp } from '../services/androidBridge';
 import { ensureNotificationPermission, onNotificationTap, scheduleBillReminders } from '../services/notifications';
+import { checkForUpdate } from '../services/updates';
 import { useNavigation } from './sheets';
 import { useStore } from './store';
 
@@ -53,6 +54,25 @@ export function useNativeLifecycle(): void {
       void sub.then((h) => h.remove());
     };
   }, [scanSms]);
+
+  // Once a day, tell the user when a newer version is out.
+  useEffect(() => {
+    if (!isNativeAndroidApp() || loading) return;
+    const KEY = 'intent_update_checked';
+    try {
+      const last = localStorage.getItem(KEY);
+      if (last && Date.now() - Number(last) < 86_400_000) return;
+      localStorage.setItem(KEY, String(Date.now()));
+    } catch {
+      /* ignore */
+    }
+    const t = window.setTimeout(() => {
+      void checkForUpdate().then((u) => {
+        if (u.available) navRef.current.showToast(`Intent v${u.latest} is out · Settings › Update`);
+      });
+    }, 4000);
+    return () => window.clearTimeout(t);
+  }, [loading]);
 
   // Bill reminders follow the bills list and the setting
   const recurring = state?.recurring;

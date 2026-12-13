@@ -135,3 +135,9 @@ export function parseUpiQrPayload(raw: string): {
     return { valid: false, pa: '', pn: '', tn: '' };
   }
 }
+
+/** Opens a link outside the app (WhatsApp, browser download). Capacitor hands non-app URLs to Android. */
+export function openExternal(url: string): void {
+  if (isNativeAndroidApp()) window.location.href = url;
+  else window.open(url, '_blank', 'noopener');
+}

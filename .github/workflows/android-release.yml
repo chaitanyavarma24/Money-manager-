@@ -69,6 +69,11 @@ jobs:
             TAG_NAME="${INPUT_RELEASE_TAG}"
             VER="${INPUT_RELEASE_TAG#v}"
             SHOULD_RELEASE="true"
+          elif [[ "${GITHUB_EVENT_NAME}" == "push" && "${GITHUB_REF}" == "refs/heads/main" ]]; then
+            # Every merge to main ships a release, so the app's update check finds it.
+            VER="1.0.${GITHUB_RUN_NUMBER}"
+            TAG_NAME="v${VER}"
+            SHOULD_RELEASE="true"
           else
             TAG_NAME=""
             VER="1.0.${GITHUB_RUN_NUMBER}"
@@ -101,6 +106,9 @@ jobs:
             ./gradlew assembleDebug --stacktrace
             cp app/build/outputs/apk/debug/app-debug.apk "../IntentSpend-v${ANDROID_VERSION_NAME}-debug.apk"
           fi
+          # Debug builds get a new random key each run, so phones can't update over them
+          # (Android would make people uninstall and lose data). Only signed builds are released.
+          if [ -n "${KEYSTORE_BASE64}" ]; then echo "signed=true" >> "$GITHUB_OUTPUT"; else echo "signed=false" >> "$GITHUB_OUTPUT"; fi
 
       - name: Upload APK Workflow Artifact
         uses: actions/upload-artifact@v4
@@ -110,15 +118,15 @@ jobs:
           retention-days: 30
 
       - name: Publish APK to GitHub Releases
-        if: steps.version.outputs.should_release == 'true'
+        if: steps.version.outputs.should_release == 'true' && steps.build_apk.outputs.signed == 'true'
         uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ steps.version.outputs.release_tag }}
-          name: IntentSpend ${{ steps.version.outputs.release_tag }}
+          name: Intent ${{ steps.version.outputs.release_tag }}
           body: |
-            Automated Android APK build for IntentSpend.
-            - Version: `${{ steps.version.outputs.version_name }}` (Build `${{ steps.version.outputs.version_code }}`)
-            - Download the `.apk` file below on your Android phone and tap to install or update in-place (local data is preserved).
+            ${{ github.event.head_commit.message }}
+
+            Install or update: download the `.apk` below on your phone and open it. Updating keeps all your data.
           files: IntentSpend-*.apk
           draft: false
           prerelease: false
