@@ -118,6 +118,10 @@ export interface AppPreferences {
   githubReleasesUrl: string;
   appVersion: string;
   isSampleData: boolean;
+  /** Your name, used on Profile and to spot transfers to yourself in SMS */
+  userName?: string;
+  /** Ask the phone for SMS access once, on first launch */
+  smsPromptedAt?: string;
 }
 
 export interface IntentSpendStoreState {

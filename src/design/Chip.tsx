@@ -40,7 +40,7 @@ export function Chip({
           style={{ backgroundColor: toneToVar(dot) }}
         />
       )}
-      <span>{children}</span>
+      <span className="inline-flex items-center gap-[6px]">{children}</span>
     </button>
   );
 }

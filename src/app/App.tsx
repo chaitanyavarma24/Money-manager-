@@ -3,6 +3,7 @@ import { NavPill, Toast, toneToVar } from '../design';
 import { NavigationProvider, useNavigation } from './sheets';
 import { StoreProvider, useStore } from './store';
 import { useEffect } from 'react';
+import { useNativeLifecycle } from './native';
 import type { PushRoute, RouteParams, SheetRoute, TabRoute } from './routes';
 import {
   BudgetsScreen,
@@ -101,6 +102,7 @@ function AppShell() {
   const reduced = useReducedMotion();
   const nav = useNavigation();
   const store = useStore();
+  useNativeLifecycle();
   useEffect(() => {
     if (import.meta.env.DEV) {
       (window as unknown as { __intent?: unknown }).__intent = { nav, store };

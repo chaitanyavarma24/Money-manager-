@@ -8,7 +8,7 @@ export interface NativeSmsItem {
 }
 
 interface SmsReaderPluginInterface {
-  getRecentMessages(options: { daysBack?: number; limit?: number }): Promise<{
+  getRecentMessages(options: { daysBack?: number; limit?: number; prompt?: boolean }): Promise<{
     granted: boolean;
     messages: NativeSmsItem[];
   }>;
@@ -20,7 +20,7 @@ export function isNativeAndroidApp(): boolean {
   return Capacitor.isNativePlatform() && Capacitor.getPlatform() === 'android';
 }
 
-export async function readNativeBankSms(daysBack = 30): Promise<{
+export async function readNativeBankSms(daysBack = 30, prompt = false): Promise<{
   supported: boolean;
   granted: boolean;
   messages: NativeSmsItem[];
@@ -29,7 +29,7 @@ export async function readNativeBankSms(daysBack = 30): Promise<{
     return { supported: false, granted: false, messages: [] };
   }
   try {
-    const res = await SmsReader.getRecentMessages({ daysBack, limit: 150 });
+    const res = await SmsReader.getRecentMessages({ daysBack, limit: 400, prompt });
     return {
       supported: true,
       granted: Boolean(res.granted),

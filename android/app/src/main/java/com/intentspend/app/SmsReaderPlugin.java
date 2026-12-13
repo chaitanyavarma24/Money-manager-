@@ -29,7 +29,15 @@ public class SmsReaderPlugin extends Plugin {
     @PluginMethod
     public void getRecentMessages(PluginCall call) {
         if (getPermissionState("sms") != PermissionState.GRANTED) {
-            requestPermissionForAlias("sms", call, "smsPermissionCallback");
+            // Only the first-launch scan asks; background rescans stay quiet.
+            if (Boolean.TRUE.equals(call.getBoolean("prompt", false))) {
+                requestPermissionForAlias("sms", call, "smsPermissionCallback");
+            } else {
+                JSObject ret = new JSObject();
+                ret.put("granted", false);
+                ret.put("messages", new JSArray());
+                call.resolve(ret);
+            }
             return;
         }
         readInboxMessages(call);
@@ -49,7 +57,7 @@ public class SmsReaderPlugin extends Plugin {
 
     private void readInboxMessages(PluginCall call) {
         int daysBack = call.getInt("daysBack", 30);
-        int limit = call.getInt("limit", 150);
+        int limit = call.getInt("limit", 400);
         long cutoffMillis = System.currentTimeMillis() - (daysBack * 24L * 60L * 60L * 1000L);
 
         JSArray messages = new JSArray();
@@ -76,8 +84,10 @@ public class SmsReaderPlugin extends Plugin {
                     String body = cursor.getString(bodyIdx);
                     if (body == null) continue;
                     String lower = body.toLowerCase(Locale.ROOT);
+                    // Money words OR the SBI style "debited by 299.0" with no currency word.
                     boolean looksFinancial =
-                        (lower.contains("rs") || lower.contains("inr") || lower.contains("₹")) &&
+                        (lower.contains("rs") || lower.contains("inr") || lower.contains("₹")
+                            || lower.contains("debited") || lower.contains("credited")) &&
                         (lower.contains("debited") ||
                          lower.contains("credited") ||
                          lower.contains("spent") ||

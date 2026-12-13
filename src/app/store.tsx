@@ -4,6 +4,7 @@ import {
   useContext,
   useEffect,
   useMemo,
+  useRef,
   useState,
   type ReactNode,
 } from 'react';
@@ -20,6 +21,21 @@ import type {
 } from '../types/finance';
 
 import { calculateAvoidableAmount } from '../utils/financeIntelligence';
+import {
+  buildQueue,
+  smsStore,
+  type PendingSms,
+  type RawSms,
+  type ScanResult,
+  type SmsMeta,
+} from '../ingestion';
+import { readNativeBankSms } from '../services/androidBridge';
+
+export interface SmsScanOutcome {
+  supported: boolean;
+  granted: boolean;
+  added: number;
+}
 
 export interface DeletedTransactionSnapshot {
   tx: Transaction;
@@ -64,6 +80,16 @@ interface StoreContextValue {
   loadSampleData: () => Promise<void>;
   /** Generic optimistic write for accounts, goals, bills, debts, preferences. */
   mutate: (updater: (prev: IntentSpendStoreState) => IntentSpendStoreState) => void;
+  /** Bank SMS waiting for review */
+  smsQueue: PendingSms[];
+  smsMeta: SmsMeta;
+  /** Reads the phone inbox (Android). Asks for SMS permission the first time. */
+  scanSms: (daysBack?: number, prompt?: boolean) => Promise<SmsScanOutcome>;
+  /** Feeds raw messages through the pipeline (used by scan, the receiver, and tests). */
+  ingestRawSms: (messages: RawSms[]) => ScanResult | null;
+  /** Imports reviewed items. Returns an undo function. */
+  importSms: (items: PendingSms[]) => () => void;
+  dismissSms: (hashes: string[]) => void;
 }
 
 export function newId(prefix: string): string {
@@ -79,6 +105,10 @@ const StoreContext = createContext<StoreContextValue | null>(null);
 export function StoreProvider({ children }: { children: ReactNode }) {
   const [state, setState] = useState<IntentSpendStoreState | null>(null);
   const [loading, setLoading] = useState(true);
+  const [smsQueue, setSmsQueue] = useState<PendingSms[]>(() => smsStore.queue());
+  const [smsMeta, setSmsMeta] = useState<SmsMeta>(() => smsStore.meta());
+  const stateRef = useRef<IntentSpendStoreState | null>(null);
+  stateRef.current = state;
 
   const reloadStore = useCallback(async () => {
     const loaded = await loadInitialState();
@@ -287,6 +317,9 @@ export function StoreProvider({ children }: { children: ReactNode }) {
 
   const clearSampleData = useCallback(async () => {
     const fresh = await resetToEmptyState();
+    smsStore.clearAll();
+    setSmsQueue([]);
+    setSmsMeta(smsStore.meta());
     setState(fresh);
   }, []);
 
@@ -295,11 +328,121 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     setState(seeded);
   }, []);
 
+  const ingestRawSms = useCallback((messages: RawSms[]): ScanResult | null => {
+    const current = stateRef.current;
+    if (!current) return null;
+    const res = buildQueue(messages, current, current.preferences?.userName);
+    setSmsQueue(res.queue);
+    setSmsMeta(smsStore.meta());
+    return res;
+  }, []);
+
+  const scanSms = useCallback(
+    async (daysBack = 30, prompt = false): Promise<SmsScanOutcome> => {
+      const res = await readNativeBankSms(daysBack, prompt);
+      if (!res.supported || !res.granted) return { supported: res.supported, granted: res.granted, added: 0 };
+      const out = ingestRawSms(
+        res.messages.map((m) => ({ id: m.id, sender: m.address, body: m.body, timestamp: m.date }))
+      );
+      return { supported: true, granted: true, added: out?.added ?? 0 };
+    },
+    [ingestRawSms]
+  );
+
+  const dismissSms = useCallback((hashes: string[]) => {
+    smsStore.addDismissed(hashes);
+    setSmsQueue((prev) => {
+      const next = prev.filter((q) => !hashes.includes(q.hash));
+      smsStore.setQueue(next);
+      return next;
+    });
+  }, []);
+
+  const importSms = useCallback(
+    (items: PendingSms[]) => {
+      const nowIso = new Date().toISOString();
+      const createdTxIds: string[] = [];
+      const confirmed: Array<{ id: string; before: Transaction }> = [];
+      const createdAccountIds: string[] = [];
+      commit((prev) => {
+        const accounts = [...prev.accounts];
+        for (const it of items) {
+          if (it.newAccount && !accounts.some((a) => a.id === it.newAccount!.id)) {
+            accounts.push(it.newAccount);
+            createdAccountIds.push(it.newAccount.id);
+          }
+        }
+        let transactions = prev.transactions;
+        const additions: Transaction[] = [];
+        for (const it of items) {
+          if (it.confirmsPendingId) {
+            const before = transactions.find((t) => t.id === it.confirmsPendingId);
+            if (before) {
+              confirmed.push({ id: before.id, before });
+              transactions = transactions.map((t) =>
+                t.id === before.id ? { ...t, status: 'done', smsHash: it.hash, accountId: it.accountId || t.accountId } : t
+              );
+              continue;
+            }
+          }
+          const tx: Transaction = {
+            id: newId('tx'),
+            type: it.type,
+            amount: it.amount,
+            title: it.merchant,
+            categoryId: it.categoryId,
+            accountId: it.accountId,
+            date: it.dateIso,
+            intent: it.intent,
+            isPlanned: it.intent === 'necessity' || it.intent === 'planned',
+            worthIt: 'unset',
+            notes: '',
+            upiVpa: it.vpa,
+            smsHash: it.hash,
+            merchantKey: it.merchantKey,
+            source: 'sms',
+            status: 'done',
+            createdAt: nowIso,
+          };
+          tx.avoidableAmount = tx.type === 'expense' ? calculateAvoidableAmount({ ...tx, avoidableAmount: undefined }) : 0;
+          createdTxIds.push(tx.id);
+          additions.push(tx);
+        }
+        return { ...prev, accounts, transactions: [...additions, ...transactions] };
+      });
+      for (const it of items) {
+        smsStore.learn(it.merchantKey, { categoryId: it.categoryId, intent: it.intent, title: it.merchant });
+      }
+      const hashes = items.map((i) => i.hash);
+      const removed = smsQueue.filter((q) => hashes.includes(q.hash));
+      setSmsQueue((prev) => {
+        const next = prev.filter((q) => !hashes.includes(q.hash));
+        smsStore.setQueue(next);
+        return next;
+      });
+      return () => {
+        commit((prev) => ({
+          ...prev,
+          accounts: prev.accounts.filter((a) => !createdAccountIds.includes(a.id)),
+          transactions: prev.transactions
+            .filter((t) => !createdTxIds.includes(t.id))
+            .map((t) => confirmed.find((c) => c.id === t.id)?.before ?? t),
+        }));
+        setSmsQueue((prev) => {
+          const next = [...removed, ...prev.filter((q) => !hashes.includes(q.hash))];
+          smsStore.setQueue(next);
+          return next;
+        });
+      };
+    },
+    [commit, smsQueue]
+  );
+
   const value = useMemo<StoreContextValue>(
     () => ({
       state,
       loading,
-      pendingSmsCount: 0,
+      pendingSmsCount: smsQueue.length,
       reloadStore,
       addTransaction,
       updateTransaction,
@@ -310,6 +453,12 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       clearSampleData,
       loadSampleData,
       mutate: commit,
+      smsQueue,
+      smsMeta,
+      scanSms,
+      ingestRawSms,
+      importSms,
+      dismissSms,
     }),
     [
       state,
@@ -324,6 +473,12 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       clearSampleData,
       loadSampleData,
       commit,
+      smsQueue,
+      smsMeta,
+      scanSms,
+      ingestRawSms,
+      importSms,
+      dismissSms,
     ]
   );
 
