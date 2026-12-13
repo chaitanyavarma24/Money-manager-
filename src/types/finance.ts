@@ -29,6 +29,11 @@ export interface PaymentAccount {
   kind: PaymentKind;
   openingBalance: number;
   lastFourDigits?: string;
+  /**
+   * A balance we know for sure at a moment in time: typed by you, or read from a
+   * bank SMS ("Avl Bal"). Balance now = this + everything after it.
+   */
+  balanceAnchor?: { amount: number; at: string; source: 'you' | 'sms' };
 }
 
 export interface Category {
@@ -117,7 +122,13 @@ export interface AppPreferences {
   monthlySavingsGoal: number;
   githubReleasesUrl: string;
   appVersion: string;
-  isSampleData: boolean;
+  /** Your name, used on Profile and to spot transfers to yourself in SMS */
+  userName?: string;
+  /** Ask the phone for SMS access once, on first launch */
+  smsPromptedAt?: string;
+  /** Phone notifications before a bill is due (default on) */
+  billReminders?: boolean;
+  lastBackupAt?: string;
 }
 
 export interface IntentSpendStoreState {

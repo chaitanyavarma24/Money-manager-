@@ -1,6 +1,0 @@
-{
-  "name": "IntentSpend",
-  "description": "Smart personal money management and spending intent companion for Android and web.",
-  "requestFramePermissions": [],
-  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
-}

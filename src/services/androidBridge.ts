@@ -8,19 +8,52 @@ export interface NativeSmsItem {
 }
 
 interface SmsReaderPluginInterface {
-  getRecentMessages(options: { daysBack?: number; limit?: number }): Promise<{
+  getRecentMessages(options: { daysBack?: number; limit?: number; prompt?: boolean }): Promise<{
     granted: boolean;
     messages: NativeSmsItem[];
   }>;
+  takeIncoming(): Promise<{ messages: NativeSmsItem[] }>;
+  consumeLaunchRoute(): Promise<{ route?: string | null }>;
+  permissionStatus(): Promise<{ granted: boolean }>;
 }
 
 const SmsReader = registerPlugin<SmsReaderPluginInterface>('SmsReader');
+
+/** Bank SMS caught by the background receiver while the app was closed. */
+export async function takeIncomingSms(): Promise<NativeSmsItem[]> {
+  if (!isNativeAndroidApp()) return [];
+  try {
+    const res = await SmsReader.takeIncoming();
+    return Array.isArray(res.messages) ? res.messages : [];
+  } catch {
+    return [];
+  }
+}
+
+/** Screen a notification asked to open (e.g. "sms-review"). */
+export async function consumeLaunchRoute(): Promise<string | null> {
+  if (!isNativeAndroidApp()) return null;
+  try {
+    return (await SmsReader.consumeLaunchRoute()).route ?? null;
+  } catch {
+    return null;
+  }
+}
+
+export async function smsPermissionGranted(): Promise<boolean> {
+  if (!isNativeAndroidApp()) return false;
+  try {
+    return Boolean((await SmsReader.permissionStatus()).granted);
+  } catch {
+    return false;
+  }
+}
 
 export function isNativeAndroidApp(): boolean {
   return Capacitor.isNativePlatform() && Capacitor.getPlatform() === 'android';
 }
 
-export async function readNativeBankSms(daysBack = 30): Promise<{
+export async function readNativeBankSms(daysBack = 30, prompt = false): Promise<{
   supported: boolean;
   granted: boolean;
   messages: NativeSmsItem[];
@@ -29,7 +62,7 @@ export async function readNativeBankSms(daysBack = 30): Promise<{
     return { supported: false, granted: false, messages: [] };
   }
   try {
-    const res = await SmsReader.getRecentMessages({ daysBack, limit: 150 });
+    const res = await SmsReader.getRecentMessages({ daysBack, limit: 400, prompt });
     return {
       supported: true,
       granted: Boolean(res.granted),

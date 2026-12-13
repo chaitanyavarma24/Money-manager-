@@ -100,42 +100,7 @@ export const PAYMENT_KIND_LABELS: Record<PaymentKind, string> = {
   cash: 'Cash',
 };
 
-export const DEFAULT_ACCOUNTS: PaymentAccount[] = [
-  {
-    id: 'acc-hdfc-bank',
-    name: 'HDFC Savings',
-    kind: 'bank',
-    openingBalance: 64500,
-    lastFourDigits: '4821',
-  },
-  {
-    id: 'acc-gpay-upi',
-    name: 'GPay UPI',
-    kind: 'upi',
-    openingBalance: 14200,
-    lastFourDigits: 'okhdfc',
-  },
-  {
-    id: 'acc-phonepe-upi',
-    name: 'PhonePe UPI',
-    kind: 'upi',
-    openingBalance: 8400,
-    lastFourDigits: 'ybl',
-  },
-  {
-    id: 'acc-icici-card',
-    name: 'ICICI Coral Card',
-    kind: 'card',
-    openingBalance: 0,
-    lastFourDigits: '9034',
-  },
-  {
-    id: 'acc-cash',
-    name: 'Wallet Cash',
-    kind: 'cash',
-    openingBalance: 3200,
-  },
-];
+
 
 export const DEFAULT_CATEGORIES: Category[] = [
   {
@@ -248,18 +213,11 @@ export const DEFAULT_CATEGORIES: Category[] = [
   },
 ];
 
-export const DEFAULT_BUDGETS: BudgetRule[] = [
-  { id: 'bud-overall', categoryId: 'overall', monthlyCap: 45000, warningPercent: 80 },
-  { id: 'bud-dining', categoryId: 'cat-dining', monthlyCap: 6500, warningPercent: 75 },
-  { id: 'bud-shopping', categoryId: 'cat-shopping', monthlyCap: 5000, warningPercent: 80 },
-  { id: 'bud-social', categoryId: 'cat-social', monthlyCap: 4500, warningPercent: 80 },
-  { id: 'bud-groceries', categoryId: 'cat-groceries', monthlyCap: 8000, warningPercent: 85 },
-];
+
 
 export const DEFAULT_PREFERENCES: AppPreferences = {
   theme: 'system',
-  monthlySavingsGoal: 30000,
-  githubReleasesUrl: 'https://github.com/morluto/rea/releases',
+  monthlySavingsGoal: 0,
+  githubReleasesUrl: 'https://github.com/chaitanyavarma24/money-manager-/releases',
   appVersion: '1.0.0',
-  isSampleData: true,
 };

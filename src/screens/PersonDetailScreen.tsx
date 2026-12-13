@@ -1,158 +1,77 @@
-import { Avatar, DockedSheet, IconCircle, Pill, Row, type IntentDotTone } from '../design';
+import { useMemo, useState } from 'react';
+import { Avatar, DockedSheet, IconCircle, Pill, Row } from '../design';
 import { useNavigation } from '../app/sheets';
-import { DarkHeader } from './ScreenFrame';
+import { useStore } from '../app/store';
+import { buildPeople, firstName, remaining, shortDate, whatsappReminder } from '../app/domain';
+import { CatEmptyState, DarkHeader } from './ScreenFrame';
+import { formatINR } from '../utils/financeIntelligence';
+import type { DebtEntry } from '../types/finance';
 
-interface PersonRecord {
-  id: string;
-  name: string;
-  seed: number;
-  netLabel: string;
-  netAmount: string;
-  tone: IntentDotTone;
-  direction: 'they-owe' | 'i-owe' | 'settled';
-  history: Array<{
-    id: string;
-    title: string;
-    subtitle: string;
-    amount: string;
-    tone: 'default' | 'positive' | 'muted';
-    dot: IntentDotTone;
-  }>;
-}
-
-const PERSON_RECORDS: Record<string, PersonRecord> = {
-  kiran: {
-    id: 'kiran',
-    name: 'Kiran',
-    seed: 2,
-    netLabel: 'Owes you',
-    netAmount: '₹2,400',
-    tone: 'yellow',
-    direction: 'they-owe',
-    history: [
-      {
-        id: 'h1',
-        title: 'Goa trip villa',
-        subtitle: '1 Dec · Split equally (4 people)',
-        amount: '+₹2,400',
-        tone: 'positive',
-        dot: 'yellow',
-      },
-      {
-        id: 'h2',
-        title: 'Coffee & snacks',
-        subtitle: '24 Nov · Settled via UPI',
-        amount: '₹420',
-        tone: 'muted',
-        dot: 'mint',
-      },
-    ],
-  },
-  ravi: {
-    id: 'ravi',
-    name: 'Ravi',
-    seed: 3,
-    netLabel: 'Owes you',
-    netAmount: '₹1,600',
-    tone: 'mint',
-    direction: 'they-owe',
-    history: [
-      {
-        id: 'h3',
-        title: 'Cab to airport',
-        subtitle: '11 Dec · You paid ₹3,200',
-        amount: '+₹1,600',
-        tone: 'positive',
-        dot: 'mint',
-      },
-    ],
-  },
-  sai: {
-    id: 'sai',
-    name: 'Sai',
-    seed: 4,
-    netLabel: 'Owes you',
-    netAmount: '₹650',
-    tone: 'mint',
-    direction: 'they-owe',
-    history: [
-      {
-        id: 'h4',
-        title: 'Biryani night',
-        subtitle: '9 Dec · Split 50%',
-        amount: '+₹650',
-        tone: 'positive',
-        dot: 'mint',
-      },
-    ],
-  },
-  anu: {
-    id: 'anu',
-    name: 'Anu',
-    seed: 5,
-    netLabel: 'You owe',
-    netAmount: '₹300',
-    tone: 'blue',
-    direction: 'i-owe',
-    history: [
-      {
-        id: 'h5',
-        title: 'Movie tickets',
-        subtitle: '10 Dec · Anu paid',
-        amount: '−₹300',
-        tone: 'default',
-        dot: 'blue',
-      },
-    ],
-  },
-  vamsi: {
-    id: 'vamsi',
-    name: 'Vamsi',
-    seed: 0,
-    netLabel: 'All settled',
-    netAmount: '₹0',
-    tone: 'mint',
-    direction: 'settled',
-    history: [
-      {
-        id: 'h6',
-        title: 'Weekend turf',
-        subtitle: '5 Dec · Marked settled',
-        amount: '₹500',
-        tone: 'muted',
-        dot: 'mint',
-      },
-    ],
-  },
-  meghana: {
-    id: 'meghana',
-    name: 'Meghana',
-    seed: 1,
-    netLabel: 'You owe',
-    netAmount: '₹900',
-    tone: 'blue',
-    direction: 'i-owe',
-    history: [
-      {
-        id: 'h7',
-        title: 'Dinner split',
-        subtitle: '8 Dec · Meghana paid',
-        amount: '−₹900',
-        tone: 'default',
-        dot: 'blue',
-      },
-    ],
-  },
-};
-
-export function PersonDetailScreen({ personId = 'kiran' }: { personId?: string }) {
+export function PersonDetailScreen({ personId }: { personId?: string }) {
   const { pop, push, openSheet, showToast } = useNavigation();
-  const person = PERSON_RECORDS[personId] ?? PERSON_RECORDS.kiran;
+  const { state, mutate } = useStore();
+  const [menuOpen, setMenuOpen] = useState(false);
+
+  const person = useMemo(
+    () => (state ? buildPeople(state).find((p) => p.id === personId) : undefined),
+    [state, personId]
+  );
+
+  if (!person) {
+    return (
+      <div className="relative w-full h-full bg-[var(--bg)] text-[var(--white)] overflow-hidden">
+        <DarkHeader title="Person" onBack={pop} />
+        <CatEmptyState surface="dark" message="This person has no splits anymore" actionLabel="Back" onAction={pop} />
+      </div>
+    );
+  }
+
+  const open = person.entries.filter((e) => e.status === 'open' && remaining(e) > 0);
+  const net = person.net;
+
+  const settleAll = () => {
+    const before = open;
+    mutate((prev) => ({
+      ...prev,
+      debts: prev.debts.map((d) =>
+        before.some((b) => b.id === d.id) ? { ...d, paidAmount: d.totalAmount, status: 'settled' } : d
+      ),
+    }));
+    showToast(`Settled ${formatINR(Math.abs(net))} with ${firstName(person.name)}`, () =>
+      mutate((prev) => ({
+        ...prev,
+        debts: prev.debts.map((d) => before.find((b) => b.id === d.id) ?? d),
+      }))
+    );
+  };
+
+  const settleOne = (entry: DebtEntry) => {
+    mutate((prev) => ({
+      ...prev,
+      debts: prev.debts.map((d) => (d.id === entry.id ? { ...d, paidAmount: d.totalAmount, status: 'settled' } : d)),
+    }));
+    showToast(`${entry.title} settled`, () =>
+      mutate((prev) => ({ ...prev, debts: prev.debts.map((d) => (d.id === entry.id ? entry : d)) }))
+    );
+  };
+
+  const deleteEntry = (entry: DebtEntry) => {
+    mutate((prev) => ({ ...prev, debts: prev.debts.filter((d) => d.id !== entry.id) }));
+    showToast(`${entry.title} deleted`, () => mutate((prev) => ({ ...prev, debts: [...prev.debts, entry] })));
+  };
+
+  const removePerson = () => {
+    const all = person.entries;
+    setMenuOpen(false);
+    mutate((prev) => ({ ...prev, debts: prev.debts.filter((d) => !all.some((a) => a.id === d.id)) }));
+    pop();
+    showToast(`${firstName(person.name)} removed`, () => mutate((prev) => ({ ...prev, debts: [...prev.debts, ...all] })));
+  };
 
   return (
     <div className="relative w-full h-full bg-[var(--bg)] text-[var(--white)] overflow-hidden">
       <DarkHeader
-        title={person.name}
+        title={firstName(person.name)}
         onBack={pop}
         rightSlot={
           <IconCircle
@@ -160,73 +79,100 @@ export function PersonDetailScreen({ personId = 'kiran' }: { personId?: string }
             size={42}
             iconSize={21}
             tone="dark"
-            onClick={() => showToast(`Options for ${person.name}`)}
+            onClick={() => setMenuOpen((v) => !v)}
             ariaLabel="Person options"
           />
         }
       />
 
-      {/* Centered Avatar & Net Balance */}
+      {menuOpen && (
+        <div className="absolute right-[18px] top-[calc(70px+env(safe-area-inset-top,0px))] z-30 rounded-[18px] bg-[var(--card-2)] p-[6px] min-w-[200px] shadow-[0_12px_30px_rgba(0,0,0,0.4)]">
+          <button
+            type="button"
+            onClick={removePerson}
+            className="intent-press w-full text-left px-[14px] py-[11px] rounded-[12px] bg-transparent border-0 text-[15px] font-medium text-[var(--danger)] cursor-pointer"
+          >
+            Remove {firstName(person.name)} and history
+          </button>
+        </div>
+      )}
+
       <div className="text-center px-[24px] pt-[18px]">
         <div className="flex justify-center">
           <Avatar seed={person.seed} size={86} ring="card" />
         </div>
         <div className="text-[15px] font-medium text-[var(--grey)] mt-[12px]">
-          {person.netLabel}
+          {net > 0 ? `${firstName(person.name)} owes you` : net < 0 ? 'You owe' : 'All settled'}
         </div>
-        <div className="intent-hero mt-[8px]">{person.netAmount}</div>
+        <div className="intent-hero mt-[8px]">{formatINR(Math.abs(net))}</div>
 
         <div className="flex items-center justify-center gap-[8px] mt-[20px]">
-          {person.direction !== 'settled' && (
-            <Pill
-              variant="light"
-              leadingIcon="sms"
-              onClick={() => showToast(`WhatsApp reminder ready for ${person.name}`)}
-            >
+          {net > 0 && (
+            <Pill variant="light" leadingIcon="sms" onClick={() => whatsappReminder(person.name, net, person.latest?.title)}>
               Remind
             </Pill>
           )}
-          <Pill
-            variant="dark"
-            leadingIcon="check"
-            onClick={() =>
-              showToast(`Settled ${person.netAmount} with ${person.name}`, () =>
-                showToast(`Restored ${person.name}'s balance`)
-              )
-            }
-          >
-            Settle
-          </Pill>
-          <Pill variant="dark" leadingIcon="split" onClick={() => openSheet('split')}>
+          {net < 0 && (
+            <Pill variant="light" leadingIcon="qr" onClick={() => openSheet('pay', { payeeName: person.name, demoAmount: -net })}>
+              Pay
+            </Pill>
+          )}
+          {net !== 0 && (
+            <Pill variant="dark" leadingIcon="check" onClick={settleAll}>
+              Settle
+            </Pill>
+          )}
+          <Pill variant="dark" leadingIcon="split" onClick={() => openSheet('split', { personId: person.id })}>
             Split
           </Pill>
         </div>
       </div>
 
-      {/* Shared history sheet */}
       <DockedSheet top={398}>
         <div className="flex items-center justify-between px-[20px] pt-[14px] pb-[6px]">
           <span className="intent-section-title">Shared history</span>
           <span className="text-[13.5px] font-medium text-[var(--grey-2)]">
-            {person.history.length} {person.history.length === 1 ? 'entry' : 'entries'}
+            {person.entries.length} {person.entries.length === 1 ? 'entry' : 'entries'} · hold to delete
           </span>
         </div>
 
         <div className="pb-[100px]">
-          {person.history.map((item, idx) => (
-            <Row
-              key={item.id}
-              index={idx}
-              icon="split"
-              iconTone="soft"
-              intentDot={item.dot}
-              title={item.title}
-              subtitle={item.subtitle}
-              amount={item.amount}
-              amountTone={item.tone}
-              onClick={() => push('transaction-detail', { transactionId: item.id })}
-            />
-          ))}
+          {person.entries.map((item, idx) => {
+            const isOpen = item.status === 'open' && remaining(item) > 0;
+            const toMe = item.direction === 'owed_to_me';
+            const sub = [
+              shortDate(item.createdAt.slice(0, 10)),
+              isOpen ? (toMe ? 'they owe' : 'you owe') : 'settled',
+              item.dueDate && isOpen ? `due ${shortDate(item.dueDate)}` : '',
+            ]
+              .filter(Boolean)
+              .join(' · ');
+            return (
+              <Row
+                key={item.id}
+                index={idx}
+                icon="split"
+                iconTone="soft"
+                intentDot={isOpen ? (toMe ? 'yellow' : 'blue') : undefined}
+                title={item.title}
+                subtitle={sub}
+                amount={`${isOpen ? (toMe ? '+' : '−') : ''}${formatINR(isOpen ? remaining(item) : item.totalAmount)}`}
+                amountTone={isOpen ? (toMe ? 'positive' : 'default') : 'muted'}
+                onHoldDelete={() => deleteEntry(item)}
+                onClick={() => {
+                  if (isOpen) settleOne(item);
+                  else if (item.linkedTransactionId && state?.transactions.some((t) => t.id === item.linkedTransactionId)) {
+                    push('transaction-detail', { transactionId: item.linkedTransactionId });
+                  }
+                }}
+              />
+            );
+          })}
+          {open.length > 0 && (
+            <p className="px-[20px] pt-[10px] text-[13px] text-[var(--grey-2)]">
+              Tap an open entry once it's paid back.
+            </p>
+          )}
         </div>
       </DockedSheet>
     </div>

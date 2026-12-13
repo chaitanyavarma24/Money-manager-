@@ -20,16 +20,58 @@ import java.util.Locale;
     permissions = {
         @Permission(
             alias = "sms",
-            strings = { Manifest.permission.READ_SMS }
+            strings = { Manifest.permission.READ_SMS, Manifest.permission.RECEIVE_SMS }
         )
     }
 )
 public class SmsReaderPlugin extends Plugin {
 
+    /** Route asked for by a notification tap, read once by the app. */
+    static volatile String pendingRoute = null;
+
+    @PluginMethod
+    public void consumeLaunchRoute(PluginCall call) {
+        JSObject ret = new JSObject();
+        ret.put("route", pendingRoute);
+        pendingRoute = null;
+        call.resolve(ret);
+    }
+
+    @PluginMethod
+    public void permissionStatus(PluginCall call) {
+        JSObject ret = new JSObject();
+        ret.put("granted", getPermissionState("sms") == PermissionState.GRANTED);
+        call.resolve(ret);
+    }
+
+    /** SMS saved by SmsReceiver while the app was closed. Cleared once read. */
+    @PluginMethod
+    public void takeIncoming(PluginCall call) {
+        android.content.SharedPreferences sp = getContext()
+            .getSharedPreferences(SmsReceiver.PREFS, android.content.Context.MODE_PRIVATE);
+        JSArray out = new JSArray();
+        try {
+            org.json.JSONArray arr = new org.json.JSONArray(sp.getString(SmsReceiver.KEY, "[]"));
+            for (int i = 0; i < arr.length(); i++) out.put(arr.get(i));
+        } catch (Exception ignored) { }
+        sp.edit().putString(SmsReceiver.KEY, "[]").apply();
+        JSObject ret = new JSObject();
+        ret.put("messages", out);
+        call.resolve(ret);
+    }
+
     @PluginMethod
     public void getRecentMessages(PluginCall call) {
         if (getPermissionState("sms") != PermissionState.GRANTED) {
-            requestPermissionForAlias("sms", call, "smsPermissionCallback");
+            // Only the first-launch scan asks; background rescans stay quiet.
+            if (Boolean.TRUE.equals(call.getBoolean("prompt", false))) {
+                requestPermissionForAlias("sms", call, "smsPermissionCallback");
+            } else {
+                JSObject ret = new JSObject();
+                ret.put("granted", false);
+                ret.put("messages", new JSArray());
+                call.resolve(ret);
+            }
             return;
         }
         readInboxMessages(call);
@@ -49,7 +91,7 @@ public class SmsReaderPlugin extends Plugin {
 
     private void readInboxMessages(PluginCall call) {
         int daysBack = call.getInt("daysBack", 30);
-        int limit = call.getInt("limit", 150);
+        int limit = call.getInt("limit", 400);
         long cutoffMillis = System.currentTimeMillis() - (daysBack * 24L * 60L * 60L * 1000L);
 
         JSArray messages = new JSArray();
@@ -76,8 +118,10 @@ public class SmsReaderPlugin extends Plugin {
                     String body = cursor.getString(bodyIdx);
                     if (body == null) continue;
                     String lower = body.toLowerCase(Locale.ROOT);
+                    // Money words OR the SBI style "debited by 299.0" with no currency word.
                     boolean looksFinancial =
-                        (lower.contains("rs") || lower.contains("inr") || lower.contains("₹")) &&
+                        (lower.contains("rs") || lower.contains("inr") || lower.contains("₹")
+                            || lower.contains("debited") || lower.contains("credited")) &&
                         (lower.contains("debited") ||
                          lower.contains("credited") ||
                          lower.contains("spent") ||

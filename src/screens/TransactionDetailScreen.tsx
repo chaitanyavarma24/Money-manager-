@@ -156,6 +156,20 @@ export function TransactionDetailScreen({ transactionId }: { transactionId?: str
 
       <DockedSheet top="clamp(350px, 48.6dvh, 410px)" hasFade={false}>
         <div className="px-[20px] pt-[6px] pb-[44px]">
+          {tx.status === 'pending_payment' && (
+            <div className="mt-[10px] mb-[6px] rounded-[20px] bg-[var(--tag-bg)] p-[14px_16px]">
+              <div className="text-[15px] font-semibold text-[var(--tag-ink)]">Waiting for the bank SMS</div>
+              <div className="text-[13.5px] text-[var(--ink-muted)] mt-[3px]">
+                It confirms itself when the SMS lands. If the UPI app showed an error, tell us.
+              </div>
+              <div className="flex gap-[8px] mt-[12px]">
+                <Chip active onClick={() => { updateTransaction(tx.id, { status: 'done' }); showToast('Marked as paid'); }}>
+                  It went through
+                </Chip>
+                <Chip onClick={handleDelete}>It failed</Chip>
+              </div>
+            </div>
+          )}
           {/* Account row */}
           <button
             type="button"

@@ -1,5 +1,5 @@
 import { openDB, type IDBPDatabase } from 'idb';
-import { createEmptyState, createSeedState } from '../data/seed';
+import { createEmptyState } from '../data/seed';
 import type {
   AppPreferences,
   BudgetRule,
@@ -130,9 +130,41 @@ export async function writeEntireState(state: IntentSpendStoreState): Promise<vo
   await tx.done;
 }
 
-function migrateLoadedState(raw: Partial<IntentSpendStoreState>): IntentSpendStoreState {
+/** Records the old in-app sample dataset created. Removed on load so no install keeps fake data. */
+const OLD_SAMPLE_IDS = new Set(
+  (
+    'tx-cur-sal tx-cur-rent tx-cur-groc-1 tx-cur-swiggy tx-cur-zepto tx-cur-social tx-cur-elec tx-cur-shop ' +
+    'tx-cur-metro tx-cur-ott tx-cur-freelance tx-cur-med tx-prev-sal tx-prev-rent tx-prev-groc tx-prev-dining ' +
+    'tx-prev-impulse tx-prev-social tx-prev-util tx-two-sal tx-two-rent tx-two-groc tx-two-regret tx-two-dining ' +
+    'rec-rent rec-fiber rec-card-bill rec-streaming debt-rahul-split debt-ankit-cab debt-priya-tickets ' +
+    'goal-ipo goal-buy-monitor goal-emergency'
+  ).split(' ')
+);
+const OLD_SAMPLE_ACCOUNTS = new Set(['acc-hdfc-bank', 'acc-gpay-upi', 'acc-phonepe-upi', 'acc-icici-card']);
+
+function stripOldSampleData(raw: Partial<IntentSpendStoreState>): Partial<IntentSpendStoreState> {
+  const flagged = Boolean((raw.preferences as { isSampleData?: boolean } | undefined)?.isSampleData);
+  const keep = <T extends { id: string }>(list?: T[]) => (list ?? []).filter((x) => !OLD_SAMPLE_IDS.has(x.id));
+  const transactions = keep(raw.transactions);
+  const used = new Set(transactions.map((t) => t.accountId));
+  return {
+    ...raw,
+    transactions,
+    recurring: keep(raw.recurring),
+    debts: keep(raw.debts),
+    goals: keep(raw.goals),
+    accounts: (raw.accounts ?? []).filter((a) => !OLD_SAMPLE_ACCOUNTS.has(a.id) || used.has(a.id)),
+    budgets: flagged ? [] : raw.budgets,
+  };
+}
+
+function migrateLoadedState(input: Partial<IntentSpendStoreState>): IntentSpendStoreState {
+  const raw = stripOldSampleData(input);
   const baseline = createEmptyState();
-  const prefs = raw.preferences ?? baseline.preferences;
+  const { isSampleData: _drop, ...prefs } = (raw.preferences ?? baseline.preferences) as IntentSpendStoreState['preferences'] & {
+    isSampleData?: boolean;
+  };
+  void _drop;
 
   return {
     transactions: Array.isArray(raw.transactions)
@@ -159,7 +191,6 @@ function migrateLoadedState(raw: Partial<IntentSpendStoreState>): IntentSpendSto
     preferences: {
       ...baseline.preferences,
       ...prefs,
-      isSampleData: Boolean(prefs.isSampleData),
     },
   };
 }
@@ -217,11 +248,6 @@ export async function resetToEmptyState(): Promise<IntentSpendStoreState> {
   return fresh;
 }
 
-export async function resetToSampleState(): Promise<IntentSpendStoreState> {
-  const seeded = createSeedState();
-  await writeEntireState(seeded);
-  return seeded;
-}
 
 export function validateBackupPayload(rawText: string): IntentSpendStoreState {
   const parsed = JSON.parse(rawText) as Partial<IntentSpendStoreState>;

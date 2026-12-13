@@ -1,7 +1,9 @@
 import { AnimatePresence, MotionConfig, motion, useReducedMotion } from 'motion/react';
 import { NavPill, Toast, toneToVar } from '../design';
 import { NavigationProvider, useNavigation } from './sheets';
-import { StoreProvider } from './store';
+import { StoreProvider, useStore } from './store';
+import { useEffect } from 'react';
+import { useNativeLifecycle } from './native';
 import type { PushRoute, RouteParams, SheetRoute, TabRoute } from './routes';
 import {
   BudgetsScreen,
@@ -80,7 +82,7 @@ function renderSheetScreen(route: SheetRoute, params?: RouteParams) {
     case 'sms-review':
       return <SmsReviewScreen />;
     case 'split':
-      return <SplitSheetScreen />;
+      return <SplitSheetScreen personId={params?.personId} transactionId={params?.transactionId} />;
   }
 }
 
@@ -98,6 +100,14 @@ function AppShell() {
   } = useNavigation();
 
   const reduced = useReducedMotion();
+  const nav = useNavigation();
+  const store = useStore();
+  useNativeLifecycle();
+  useEffect(() => {
+    if (import.meta.env.DEV) {
+      (window as unknown as { __intent?: unknown }).__intent = { nav, store };
+    }
+  }, [nav, store]);
 
   const hasPush = pushStack.length > 0;
   const hasSheet = sheetStack.length > 0;

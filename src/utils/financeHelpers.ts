@@ -119,6 +119,7 @@ export function mapCategoryToIcon(category?: Category): IconName {
 }
 
 export function getTransactionSourceLabel(tx: Transaction): string {
+  if (tx.status === 'pending_payment') return 'waiting for SMS';
   if (tx.smsHash) return 'from SMS';
   if (tx.recurringRuleId) return 'Recurring';
   if (tx.upiVpa) return 'UPI QR';

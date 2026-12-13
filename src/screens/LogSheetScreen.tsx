@@ -263,7 +263,7 @@ export function LogSheetScreen({ transactionId }: { transactionId?: string }) {
     const cat = selectedCategory;
     const acc = selectedAccount;
     const finalCatId = cat?.id ?? 'cat-dining';
-    const finalAccId = acc?.id ?? 'acc-gpay-upi';
+    const finalAccId = acc?.id ?? state?.accounts[0]?.id ?? 'acc-cash';
     const finalTitle =
       merchant.trim() ||
       (kind === 'income' ? getShortCategoryName(cat) : getShortCategoryName(cat) || 'Payment');

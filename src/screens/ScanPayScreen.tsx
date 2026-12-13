@@ -21,6 +21,8 @@ export function ScanPayScreen() {
   const [detectedName, setDetectedName] = useState<string | null>(null);
   const [upiInputOpen, setUpiInputOpen] = useState(false);
   const [manualUpi, setManualUpi] = useState('');
+  const [cameraBlocked, setCameraBlocked] = useState(false);
+  const [attempt, setAttempt] = useState(0);
 
   const stopCamera = useCallback(() => {
     if (rafRef.current !== null) {
@@ -64,7 +66,10 @@ export function ScanPayScreen() {
     let cancelled = false;
 
     const startCamera = async () => {
-      if (!navigator.mediaDevices?.getUserMedia) return;
+      if (!navigator.mediaDevices?.getUserMedia) {
+        setCameraBlocked(true);
+        return;
+      }
       try {
         const stream = await navigator.mediaDevices.getUserMedia({
           video: { facingMode: { ideal: 'environment' } },
@@ -75,6 +80,7 @@ export function ScanPayScreen() {
           return;
         }
         streamRef.current = stream;
+        setCameraBlocked(false);
         setCameraActive(true);
         if (videoRef.current) {
           videoRef.current.srcObject = stream;
@@ -103,6 +109,7 @@ export function ScanPayScreen() {
         rafRef.current = requestAnimationFrame(scanFrame);
       } catch {
         setCameraActive(false);
+        setCameraBlocked(true);
       }
     };
 
@@ -111,7 +118,7 @@ export function ScanPayScreen() {
       cancelled = true;
       stopCamera();
     };
-  }, [handleDecodedPayload, stopCamera]);
+  }, [handleDecodedPayload, stopCamera, attempt]);
 
   const handleToggleTorch = async () => {
     const track = streamRef.current?.getVideoTracks()?.[0];
@@ -162,12 +169,8 @@ export function ScanPayScreen() {
     }
   };
 
-  const openDemoPay = () => {
-    proceedToPay({
-      pn: 'Chai Point',
-      pa: 'chaipoint@okicici',
-      am: 180,
-    });
+  const retryCamera = () => {
+    if (!cameraActive) setAttempt((n) => n + 1);
   };
 
   return (
@@ -231,7 +234,7 @@ export function ScanPayScreen() {
         <div className="flex-1 flex flex-col items-center justify-center px-[24px] pb-[96px] min-h-0">
           <button
             type="button"
-            onClick={openDemoPay}
+            onClick={retryCamera}
             aria-label="Scan UPI QR frame"
             className="intent-press relative w-[min(280px,68vw,40dvh)] aspect-square bg-transparent border-0 cursor-pointer shrink-0"
           >
@@ -256,14 +259,16 @@ export function ScanPayScreen() {
 
           <button
             type="button"
-            onClick={openDemoPay}
+            onClick={retryCamera}
             className="mt-[24px] text-center text-[15px] text-[var(--dark-chip-text)] bg-transparent border-0 cursor-pointer px-[12px]"
           >
             {detectedName
               ? `${detectedName} detected`
               : cameraActive
                 ? 'Point at any UPI QR code'
-                : 'Point at the QR · tap frame for Chai Point'}
+                : cameraBlocked
+                  ? 'Camera is off. Tap to try again, or upload a QR'
+                  : 'Starting camera…'}
           </button>
         </div>
       </div>
