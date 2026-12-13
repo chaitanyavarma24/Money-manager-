@@ -1,9 +1,81 @@
-import { AnimatePresence, motion, useReducedMotion, type PanInfo } from 'motion/react';
+import { useEffect } from 'react';
+import { AnimatePresence, animate, motion, useMotionValue, useReducedMotion, useTransform, type PanInfo } from 'motion/react';
 import { formatINR } from '../../utils/financeIntelligence';
 import { DIM_COLOR, type DonutSlice } from './donut';
 
 const EASE = [0.32, 0.72, 0, 1] as const;
 const SPRING = { type: 'spring', stiffness: 170, damping: 24, mass: 0.9 } as const;
+
+
+/** Ring segment with softly rounded corners. Angles in degrees, 0 = 12 o'clock, clockwise. */
+function sectorPath(c: number, startDeg: number, spanDeg: number, ri: number, ro: number, corner: number): string {
+  if (spanDeg <= 0.05) return '';
+  const toXY = (deg: number, rad: number) => {
+    const a = ((deg - 90) * Math.PI) / 180;
+    return `${(c + rad * Math.cos(a)).toFixed(2)} ${(c + rad * Math.sin(a)).toFixed(2)}`;
+  };
+  const a0 = startDeg;
+  const a1 = startDeg + Math.min(spanDeg, 359.9);
+  // Corner can't be wider than half the ring or half the segment's inner arc.
+  const maxByArc = ((Math.PI * ri * spanDeg) / 180) / 2;
+  const cr = Math.max(0, Math.min(corner, (ro - ri) / 2, maxByArc));
+  const co = (cr / ro) * (180 / Math.PI);
+  const ci = (cr / ri) * (180 / Math.PI);
+  const largeO = a1 - co - (a0 + co) > 180 ? 1 : 0;
+  const largeI = a1 - ci - (a0 + ci) > 180 ? 1 : 0;
+  return [
+    `M ${toXY(a0 + co, ro)}`,
+    `A ${ro} ${ro} 0 ${largeO} 1 ${toXY(a1 - co, ro)}`,
+    `Q ${toXY(a1, ro)} ${toXY(a1, ro - cr)}`,
+    `L ${toXY(a1, ri + cr)}`,
+    `Q ${toXY(a1, ri)} ${toXY(a1 - ci, ri)}`,
+    `A ${ri} ${ri} 0 ${largeI} 0 ${toXY(a0 + ci, ri)}`,
+    `Q ${toXY(a0, ri)} ${toXY(a0, ri + cr)}`,
+    `L ${toXY(a0, ro - cr)}`,
+    `Q ${toXY(a0, ro)} ${toXY(a0 + co, ro)}`,
+    'Z',
+  ].join(' ');
+}
+
+interface SegmentProps {
+  c: number;
+  start: number; // degrees
+  span: number; // degrees
+  ri: number;
+  ro: number;
+  color: string;
+  delay: number;
+  reduced: boolean;
+  onTap: () => void;
+}
+
+/** One category. Its angles tween, so month changes and selection morph instead of jump. */
+function Segment({ c, start, span, ri, ro, color, delay, reduced, onTap }: SegmentProps) {
+  const s0 = useMotionValue(start);
+  const sp = useMotionValue(reduced ? span : 0);
+  const rin = useMotionValue(ri);
+  const rout = useMotionValue(ro);
+  useEffect(() => {
+    const t = reduced ? { duration: 0 } : { duration: 0.6, ease: EASE, delay };
+    const tr = reduced ? { duration: 0 } : { duration: 0.3, ease: EASE };
+    const anims = [animate(s0, start, t), animate(sp, span, t), animate(rin, ri, tr), animate(rout, ro, tr)];
+    return () => anims.forEach((a) => a.stop());
+  }, [start, span, ri, ro, delay, reduced, s0, sp, rin, rout]);
+  const d = useTransform([s0, sp, rin, rout], ([a, b, i, o]) =>
+    sectorPath(c, a as number, b as number, i as number, o as number, 7)
+  );
+  return (
+    <motion.path
+      d={d}
+      initial={{ fill: color }}
+      animate={{ fill: color }}
+      exit={{ opacity: 0 }}
+      transition={{ duration: 0.3 }}
+      onTap={onTap}
+      style={{ cursor: 'pointer' }}
+    />
+  );
+}
 
 interface DialProps {
   slices: DonutSlice[];
@@ -26,9 +98,11 @@ export function Dial({ slices, total, selectedId, onSelect, onSwipe, caption, si
   const stroke = Math.round(size * 0.13);
   const r = c - stroke / 2 - 8;
   const sum = slices.reduce((s, x) => s + x.amount, 0) || 1;
-  // Flat ends with a fixed 4px gap: round caps poke past their segment and overlap neighbours.
+  // Fixed 5px gap between rounded blocks, so nothing ever overlaps.
   const circumference = 2 * Math.PI * r;
-  const gap = slices.length > 1 ? 4 / circumference : 0;
+  const gap = slices.length > 1 ? 5 / circumference : 0;
+  const ri = r - stroke / 2;
+  const ro = r + stroke / 2;
 
   let cursor = 0;
   const segs = slices.map((s) => {
@@ -70,31 +144,16 @@ export function Dial({ slices, total, selectedId, onSelect, onSwipe, caption, si
               const isSel = s.id === selectedId;
               const dim = selectedId !== null && !isSel;
               return (
-                <motion.circle
+                <Segment
                   key={s.id}
-                  cx={c}
-                  cy={c}
-                  r={r}
-                  fill="none"
-                  strokeLinecap="butt"
-                  initial={reduced ? false : { pathLength: 0, rotate: s.start * 360 - 90, opacity: 0 }}
-                  animate={{
-                    pathLength: s.len,
-                    rotate: s.start * 360 - 90,
-                    opacity: 1,
-                    stroke: dim ? DIM_COLOR : s.color,
-                    strokeWidth: isSel ? stroke + 8 : stroke,
-                  }}
-                  exit={{ pathLength: 0, opacity: 0 }}
-                  transition={{
-                    duration: reduced ? 0 : 0.7,
-                    ease: EASE,
-                    delay: reduced ? 0 : i * 0.04,
-                    opacity: { duration: 0.25 },
-                    stroke: { duration: 0.3 },
-                    strokeWidth: { duration: 0.3, ease: EASE },
-                  }}
-                  style={{ originX: '50%', originY: '50%', cursor: 'pointer' }}
+                  c={c}
+                  start={s.start * 360}
+                  span={s.len * 360}
+                  ri={isSel ? ri - 4 : ri}
+                  ro={isSel ? ro + 6 : ro}
+                  color={dim ? DIM_COLOR : s.color}
+                  delay={reduced ? 0 : i * 0.03}
+                  reduced={Boolean(reduced)}
                   onTap={() => onSelect(isSel ? null : s.id)}
                 />
               );
