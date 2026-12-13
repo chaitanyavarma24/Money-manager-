@@ -1,0 +1,121 @@
+/* ==========================================================================
+   Intent Design System Tokens
+   Source of truth: Build brief §Design system + Prototype HTML
+   All components reference these CSS custom properties / Tailwind @theme tokens.
+   ========================================================================== */
+
+@font-face {
+  font-family: 'Inter';
+  src: url('./fonts/InterVariable.woff2') format('woff2');
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
+}
+
+:root {
+  /* Core Surfaces */
+  --bg: #1B1B1D;
+  --card: #2A2A2C;
+  --card-2: #3A3A3E;
+  --card-subtle: #323235;
+  --sheet: #FFFFFF;
+  --soft: #F2F2F4;
+  --soft-2: #F7F7F8;
+  --light-pill: #EDEDED;
+  --key-pressed: #EDEDF0;
+  --cream: #F3EEE8;
+  --hairline: #EEEEEE;
+  --handle: #E2E2E5;
+  --nav-bg: rgba(28, 28, 30, 0.92);
+  --cam-bg: #0E0E10;
+  --outer-bg: #0F0F10;
+
+  /* Ink & Neutrals */
+  --ink: #111113;
+  --ink-2: #3A3A3E;
+  --ink-3: #2A2A2E;
+  --ink-muted: #55555A;
+  --ink-chip: #6B6B70;
+  --grey: #8E8E93;
+  --grey-2: #A0A0A5;
+  --grey-dark: #6B6B6F;
+  --grey-icon: #8A8A8F;
+  --grey-hint: #C2C2C7;
+  --grey-border: #D8D8DC;
+  --grey-bar: #C9C9CE;
+  --white: #FFFFFF;
+  --mint-ink: #0B3B2E;
+  --tag-bg: #FFF6B8;
+  --tag-ink: #6B5E00;
+  --bell: #BDBDC2;
+  --dark-chip-text: #C7C7CC;
+
+  /* Semantic & Card Accents (only yellow, mint, blue, coral dots, danger bar, positive) */
+  --yellow: #FCF147;
+  --mint: #37FFC4;
+  --blue: #26ABF0;
+  --coral: #FF6B57;
+  --danger: #E5484D;
+  --positive: #1FA846;
+
+  /* Avatar Palettes */
+  --av-bg-0: #F3EBDD;
+  --av-bg-1: #EADFCB;
+  --av-bg-2: #F6E3D3;
+  --av-bg-3: #E7E9E4;
+  --av-bg-4: #F2E6DA;
+  --av-bg-5: #EDE3EF;
+  --av-skin-0: #F6D5B8;
+  --av-skin-1: #E9B993;
+  --av-skin-2: #F3C9A7;
+  --av-skin-3: #C98F66;
+  --av-skin-4: #F0CBAA;
+  --av-skin-5: #DDA780;
+
+  /* Typography */
+  --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
+  --text-hero-xl: 72px;
+  --text-hero: 52px;
+  --text-title: 36px;
+  --text-section: 20px;
+  --text-row: 17px;
+  --text-label: 14.5px;
+  --text-sub: 13.5px;
+
+  --tracking-hero-xl: -2.5px;
+  --tracking-hero: -1.6px;
+  --tracking-decimals: -0.5px;
+  --tracking-title: -0.8px;
+  --tracking-section: -0.3px;
+
+  /* Spacing & Sizing */
+  --space-text: 24px;
+  --space-card: 16px;
+  --space-sheet: 8px;
+  --header-top: 16px;
+  --pill-h: 44px;
+  --btn-round: 42px;
+  --nav-h: 58px;
+  --nav-bottom: 22px;
+
+  /* Radii */
+  --r-sheet-top: 34px;
+  --r-sheet-bottom: 44px;
+  --r-card: 24px;
+  --r-card-lg: 32px;
+  --r-capsule: 30px;
+  --r-key: 24px;
+  --r-tile: 26px;
+  --r-pill: 9999px;
+
+  /* Shadows */
+  --shadow-nav: 0 10px 30px rgba(0, 0, 0, 0.25);
+  --shadow-toast: 0 12px 30px rgba(0, 0, 0, 0.30);
+  --shadow-seg: 0 1px 3px rgba(0, 0, 0, 0.08);
+  --shadow-knob: 0 6px 18px rgba(0, 0, 0, 0.40);
+
+  /* Motion Curves */
+  --ease-sheet: cubic-bezier(0.32, 0.72, 0, 1);
+  --ease-press: cubic-bezier(0.3, 0.7, 0.4, 1);
+  --ease-rise: cubic-bezier(0.2, 0.8, 0.2, 1);
+}

@@ -57,6 +57,9 @@ export interface Transaction {
   recurringRuleId?: string;
   upiVpa?: string;
   smsHash?: string;
+  source?: 'manual' | 'sms' | 'qr' | 'recurring' | 'split';
+  status?: 'done' | 'pending_payment';
+  merchantKey?: string;
   createdAt: string;
 }
 

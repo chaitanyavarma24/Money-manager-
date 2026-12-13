@@ -1,12 +1,12 @@
 {
   "appId": "com.intentspend.app",
-  "appName": "IntentSpend",
+  "appName": "Intent",
   "webDir": "dist",
   "server": {
     "androidScheme": "https"
   },
   "android": {
-    "backgroundColor": "#0b1120",
+    "backgroundColor": "#1B1B1D",
     "allowMixedContent": false
   }
 }

@@ -130,6 +130,40 @@ export async function writeEntireState(state: IntentSpendStoreState): Promise<vo
   await tx.done;
 }
 
+function migrateLoadedState(raw: Partial<IntentSpendStoreState>): IntentSpendStoreState {
+  const baseline = createEmptyState();
+  const prefs = raw.preferences ?? baseline.preferences;
+
+  return {
+    transactions: Array.isArray(raw.transactions)
+      ? raw.transactions.map((tx) => ({
+          ...tx,
+          worthIt: tx.worthIt ?? 'unset',
+          notes: tx.notes ?? '',
+          isPlanned:
+            typeof tx.isPlanned === 'boolean'
+              ? tx.isPlanned
+              : tx.intent === 'necessity' || tx.intent === 'planned',
+        }))
+      : [],
+    accounts:
+      Array.isArray(raw.accounts) && raw.accounts.length > 0 ? raw.accounts : baseline.accounts,
+    categories:
+      Array.isArray(raw.categories) && raw.categories.length > 0
+        ? raw.categories
+        : baseline.categories,
+    budgets: Array.isArray(raw.budgets) ? raw.budgets : baseline.budgets,
+    recurring: Array.isArray(raw.recurring) ? raw.recurring : [],
+    debts: Array.isArray(raw.debts) ? raw.debts : [],
+    goals: Array.isArray(raw.goals) ? raw.goals : [],
+    preferences: {
+      ...baseline.preferences,
+      ...prefs,
+      isSampleData: Boolean(prefs.isSampleData),
+    },
+  };
+}
+
 export async function loadInitialState(): Promise<IntentSpendStoreState> {
   const db = await getDB();
   if (db) {
@@ -147,16 +181,16 @@ export async function loadInitialState(): Promise<IntentSpendStoreState> {
         ]);
 
       if (metaPref?.value && categories.length > 0 && accounts.length > 0) {
-        const state: IntentSpendStoreState = {
+        const state = migrateLoadedState({
           transactions,
           accounts,
           categories,
           budgets,
           recurring,
-          debts: debts ?? [],
-          goals: goals ?? [],
+          debts,
+          goals,
           preferences: metaPref.value,
-        };
+        });
         writeLocalFallback(state);
         return state;
       }
@@ -167,13 +201,14 @@ export async function loadInitialState(): Promise<IntentSpendStoreState> {
 
   const fallback = readLocalFallback();
   if (fallback && fallback.categories?.length > 0) {
-    await writeEntireState(fallback);
-    return fallback;
+    const migrated = migrateLoadedState(fallback);
+    await writeEntireState(migrated);
+    return migrated;
   }
 
-  const seeded = createSeedState();
-  await writeEntireState(seeded);
-  return seeded;
+  const freshEmpty = createEmptyState();
+  await writeEntireState(freshEmpty);
+  return freshEmpty;
 }
 
 export async function resetToEmptyState(): Promise<IntentSpendStoreState> {

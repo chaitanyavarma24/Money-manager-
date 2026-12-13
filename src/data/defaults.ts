@@ -259,7 +259,7 @@ export const DEFAULT_BUDGETS: BudgetRule[] = [
 export const DEFAULT_PREFERENCES: AppPreferences = {
   theme: 'system',
   monthlySavingsGoal: 30000,
-  githubReleasesUrl: 'https://github.com/chaitanyavarma24/Money-manager-/releases',
+  githubReleasesUrl: 'https://github.com/morluto/rea/releases',
   appVersion: '1.0.0',
   isSampleData: true,
 };

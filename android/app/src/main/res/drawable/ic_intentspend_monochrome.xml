@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- Monochrome themed icon using only the body silhouette path from mascot-cat.svg -->
+    <group
+        android:translateX="18"
+        android:translateY="23"
+        android:scaleX="0.0703125"
+        android:scaleY="0.0703125">
+        <path
+            android:fillColor="#000000"
+            android:pathData="M20 1024 L24 900 C40 780 150 640 214 520 C226 494 252 492 268 510 L352 580 C450 548 560 548 652 578 L760 486 C780 470 806 480 808 504 L826 640 C900 730 960 840 990 1024 Z" />
+    </group>
+</vector>

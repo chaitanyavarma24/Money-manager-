@@ -1,0 +1,633 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Intent prototype</title>
+<meta name="claude:search" content="A clickable phone prototype of Intent, a personal finance app that reads bank SMS and asks why you spent. Tap through home, insights, wallet, people, a calculator keypad to log or pay, and swipe spending cards as worth it or not. Charcoal screens with white sheets and glossy yellow, mint and blue cards, like a fintech app mockup.">
+<link rel="preconnect" href="https://fonts.gstatic.com"><link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,400..700&display=swap" rel="stylesheet">
+<style>@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}</style>
+<style>
+
+:root{--bg:#1B1B1D;--card:#2A2A2C;--card2:#323235;--grey:#8E8E93;--grey2:#6B6B6F;--sheet:#FFFFFF;--soft:#F2F2F4;--ink:#111113;--y:#FCF147;--m:#37FFC4;--b:#26ABF0;--g:#29F92B;--pos:#1FA846}
+*{box-sizing:border-box;margin:0;padding:0}
+
+.ph{width:390px;height:844px;border-radius:52px;background:var(--bg);position:relative;overflow:hidden;color:#fff;flex:none}
+.sb{position:relative;z-index:5;height:54px;display:flex;align-items:center;justify-content:space-between;padding:6px 34px 0 40px;font-weight:600;font-size:16px}
+.sb .r{display:flex;gap:7px;align-items:center}
+.isl{position:absolute;top:11px;left:50%;transform:translateX(-50%);width:124px;height:36px;border-radius:20px;background:#000;z-index:9}
+svg{display:block}
+.ic{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.top{display:flex;justify-content:space-between;align-items:center;padding:14px 24px 0}
+.lbl{color:var(--grey);font-size:17px;font-weight:500}
+.big{font-size:52px;font-weight:600;letter-spacing:-1.6px;line-height:1}
+.big small{font-size:26px;color:var(--grey2);letter-spacing:-.5px;font-weight:600;margin-left:4px}
+.pills{display:flex;gap:8px;margin-top:22px}
+.pill{height:44px;border-radius:22px;padding:0 15px;white-space:nowrap;display:flex;align-items:center;gap:9px;font-size:15.5px;font-weight:600;background:var(--card);color:#fff}
+.pill.w{background:#EDEDED;color:var(--ink);padding-left:6px}
+.pill .dot{width:32px;height:32px;border-radius:50%;background:var(--ink);color:#fff;display:grid;place-items:center}
+.badge{min-width:20px;height:20px;border-radius:10px;background:var(--y);color:var(--ink);font-size:12px;font-weight:700;display:grid;place-items:center;padding:0 6px}
+.sheet{position:absolute;left:8px;right:8px;bottom:0;background:var(--sheet);border-radius:34px 34px 44px 44px;color:var(--ink)}
+.sheet:after{content:"";position:absolute;left:0;right:0;bottom:0;height:120px;border-radius:0 0 44px 44px;background:linear-gradient(rgba(255,255,255,0),#fff 70%);pointer-events:none}
+.sheet:has(.key):after,.sheet:has(.ck):after{display:none}
+.handle{width:38px;height:5px;border-radius:3px;background:#E2E2E5;margin:8px auto 0}
+.shead{display:flex;align-items:center;justify-content:space-between;padding:12px 18px 6px}
+.cbtn{width:38px;height:38px;border-radius:50%;background:var(--soft);display:grid;place-items:center;color:#8A8A8F}
+.cbtn .ic{width:18px;height:18px}
+.row{display:flex;align-items:center;gap:14px;padding:10px 20px}
+.av{width:46px;height:46px;border-radius:50%;position:relative;flex:none;display:grid;place-items:center}
+.av .st{position:absolute;right:-1px;bottom:-1px;width:14px;height:14px;border-radius:50%;border:2.5px solid #fff}
+.rt{flex:1;min-width:0}
+.rt b{display:block;font-size:17px;font-weight:500;color:#3A3A3E}
+.rt span{display:block;font-size:13.5px;color:#A0A0A5;margin-top:2px}
+.amt{font-size:17px;font-weight:500;color:#3A3A3E;text-align:right}
+.amt.pos{color:var(--pos)}
+.nav{position:absolute;left:50%;transform:translateX(-50%);bottom:22px;height:58px;border-radius:29px;background:rgba(28,28,30,.92);display:flex;align-items:center;gap:6px;padding:0 6px;box-shadow:0 10px 30px rgba(0,0,0,.25)}
+.nav i{width:62px;height:46px;border-radius:23px;display:grid;place-items:center;color:#8E8E93}
+.nav i.on{background:#fff;color:var(--ink);width:78px}
+.nav .ic{width:23px;height:23px}
+.title{font-size:36px;font-weight:600;letter-spacing:-.8px}
+.addp{height:38px;border-radius:19px;background:#EDEDED;color:var(--ink);font-weight:600;font-size:16px;padding:0 16px;display:grid;place-items:center}
+/* glossy cards */
+.gc{position:relative;height:150px;border-radius:24px;margin:0 24px 26px;padding:18px 20px;overflow:visible}
+.gc .face{position:absolute;inset:0;border-radius:24px;overflow:hidden}
+.gc .face:before{content:"";position:absolute;width:340px;height:340px;border-radius:50%;right:-160px;top:20px;background:rgba(255,255,255,.14)}
+.gc .face:after{content:"";position:absolute;width:200px;height:200px;border-radius:50%;right:-70px;top:90px;background:rgba(255,255,255,.12)}
+.gc .glow{position:absolute;left:14px;right:14px;bottom:-26px;height:50px;filter:blur(22px);opacity:.75;border-radius:30px}
+.gc .in{position:relative;z-index:2;display:flex;justify-content:space-between;font-size:17px;font-weight:500}
+.gc .bal{position:relative;z-index:2;font-size:30px;font-weight:600;letter-spacing:-.8px;margin-top:14px}
+.gc .bal small{font-size:17px;opacity:.55}
+.gc .acts{position:absolute;left:12px;bottom:-14px;display:flex;gap:10px;z-index:3}
+.gc .acts span{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;backdrop-filter:blur(6px);box-shadow:inset 0 1px 0 rgba(255,255,255,.35),0 4px 10px rgba(0,0,0,.18)}
+.gc .tog{position:absolute;right:18px;bottom:20px;z-index:2;width:46px;height:28px}
+.key{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;padding:12px;background:#F7F7F8;border-radius:30px;margin:0 14px}
+.key div{height:62px;border-radius:24px;background:#fff;display:grid;place-items:center;font-size:30px;font-weight:600;color:#8A8A8F}
+.ops{display:flex;justify-content:space-around;padding:0 46px 16px;color:#8A8A8F;font-size:30px;font-weight:400}
+.seg{display:inline-flex;background:var(--soft);border-radius:22px;padding:3px}
+.seg span{height:36px;padding:0 16px;border-radius:18px;display:grid;place-items:center;font-size:16px;font-weight:600;color:#A0A0A5}
+.seg span.on{background:#fff;color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.08)}
+.chip{height:34px;border-radius:17px;padding:0 13px;display:inline-flex;align-items:center;gap:7px;font-size:14.5px;font-weight:600;background:var(--soft);color:#6B6B70;white-space:nowrap}
+.chip i{width:8px;height:8px;border-radius:50%}
+.chip.on{background:var(--ink);color:#fff}
+.sect{font-size:20px;font-weight:600;letter-spacing:-.3px;color:var(--ink)}
+.sub{font-size:13.5px;color:#A0A0A5}
+
+.back{width:42px;height:42px;border-radius:50%;background:var(--card);display:grid;place-items:center;color:#fff}
+.srch{margin:16px 16px 0;height:48px;border-radius:24px;background:var(--card);display:flex;align-items:center;gap:10px;padding:0 16px;color:#8E8E93;font-size:16px}
+.hscroll{display:flex;gap:8px;padding:12px 16px 0;overflow:hidden}
+.dk{height:38px;border-radius:19px;background:var(--card);color:#C7C7CC;font-size:14.5px;font-weight:600;padding:0 14px;display:inline-flex;align-items:center;gap:7px;white-space:nowrap}
+.dk.on{background:#EDEDED;color:#111}
+.grp{display:flex;justify-content:space-between;padding:14px 20px 2px;font-size:14px;font-weight:600;color:#A0A0A5}
+.tag{font-style:normal;display:inline-block;font-size:11.5px;font-weight:700;padding:3px 7px;border-radius:7px;background:#FFF6B8;color:#6B5E00;margin-left:6px;vertical-align:2px}
+.ck{width:26px;height:26px;border-radius:9px;background:#111113;display:grid;place-items:center;flex:none}
+.ck.off{background:#fff;border:2px solid #D8D8DC}
+.mini{white-space:nowrap;height:28px;border-radius:14px;background:var(--soft);font-size:13px;font-weight:600;color:#55555A;padding:0 10px;display:inline-flex;align-items:center;gap:6px}
+.mini i{width:7px;height:7px;border-radius:50%}
+.tile{background:#F7F7F8;border-radius:26px;padding:14px 14px 16px;height:150px;position:relative}
+.tile .t1{position:absolute;left:14px;top:14px}
+.tile .t2{position:absolute;right:14px;top:14px;width:34px;height:34px;border-radius:50%;background:#111113;color:#fff;display:grid;place-items:center}
+.tile .lab{position:absolute;left:16px;bottom:46px;font-size:14.5px;color:#8A8A8F;font-weight:500}
+.tile .val{position:absolute;left:16px;bottom:14px;font-size:24px;font-weight:600;letter-spacing:-.5px;color:#111}
+.tile .val small{font-size:14px;color:#A0A0A5;font-weight:500}
+
+html,body{margin:0;height:100%;background:#EDEDEF;font-family:"Inter Display","Inter",-apple-system,"SF Pro Display",system-ui,sans-serif;-webkit-font-smoothing:antialiased;overflow:hidden}
+.stage{position:fixed;inset:0;display:grid;place-items:center}
+.device{width:390px;height:844px;border-radius:56px;position:relative;overflow:hidden;background:#1B1B1D;box-shadow:0 0 0 10px #0B0B0C,0 0 0 11px #2A2A2C,0 40px 90px rgba(0,0,0,.28);transform-origin:center;isolation:isolate}
+.scr{position:absolute;inset:0;background:var(--bg);color:#fff;overflow:hidden;visibility:hidden;will-change:transform,opacity;border-radius:inherit}
+.scr.on{visibility:visible}
+.cap{position:fixed;left:24px;top:20px;font-size:14px;color:#8A8A8F;font-weight:500;letter-spacing:-.1px}
+.cap b{color:#111;font-weight:700}
+.hint{position:fixed;right:24px;top:20px;font-size:13px;color:#A0A0A5}
+@media (max-width:500px){.cap,.hint{display:none}.device{box-shadow:none;border-radius:0}}
+[data-tap]{cursor:pointer}
+.pill,.chip,.addp,.back,.cbtn,.nav i,.row,.seg span,.key div,.dk,.tile,.ck{cursor:pointer;transition:transform .18s cubic-bezier(.3,.7,.4,1),background-color .2s,opacity .2s}
+.pressed{transform:scale(.94)!important}
+.key div.pressed{background:#EDEDF0!important}
+/* toast */
+.toast{position:absolute;left:16px;right:16px;bottom:96px;height:54px;border-radius:27px;background:#111113;color:#fff;display:flex;align-items:center;justify-content:space-between;padding:0 8px 0 20px;font-size:15px;font-weight:600;z-index:60;transform:translateY(240px);opacity:0;transition:transform .5s cubic-bezier(.32,.72,0,1),opacity .3s;box-shadow:0 12px 30px rgba(0,0,0,.3)}
+.toast.show{transform:none;opacity:1}
+.toast button{all:unset;cursor:pointer;height:38px;padding:0 16px;border-radius:19px;background:#FCF147;color:#111;font-weight:700}
+.reveal{position:absolute;inset:0;z-index:50;pointer-events:none;background:#FCF147;clip-path:circle(0 at 50% 70%)}
+/* worth deck */
+.deck{position:absolute;left:0;right:0;top:200px;height:420px}
+.wc{position:absolute;left:22px;right:22px;top:32px;height:330px;transform-origin:50% 120%;touch-action:none;will-change:transform}
+.wc .face{position:absolute;inset:0;border-radius:32px;background:#2A2A2C;overflow:hidden;transition:box-shadow .15s}
+.wc .band{position:absolute;left:0;right:0;top:0;height:178px;overflow:hidden;transition:background-color .2s,filter .2s}
+.wc .band i{position:absolute;border-radius:50%;background:rgba(255,255,255,.17)}
+.wc .glow{position:absolute;left:24px;right:24px;bottom:-20px;height:50px;border-radius:30px;filter:blur(28px);opacity:.28}
+.wc .stamp{position:absolute;right:20px;top:22px;height:40px;border-radius:20px;display:flex;align-items:center;gap:7px;padding:0 15px;font-weight:700;font-size:15px;opacity:0;z-index:5}
+.wc .yes{left:22px;right:auto;top:-22px;background:#111113;color:#FCF147;transform:rotate(-6deg);box-shadow:0 0 0 2px #FCF147}
+.wc .no{top:-22px;background:#fff;color:#111;transform:rotate(6deg)}
+.wtrack{position:absolute;left:16px;right:16px;bottom:40px;height:68px;border-radius:34px;background:#2A2A2C;overflow:hidden;font-size:15.5px;font-weight:600;touch-action:none}
+.wtrack .wl{position:absolute;left:22px;top:24px;color:#8E8E93}.wtrack .wr{position:absolute;right:22px;top:24px;color:#FCF147}
+.wtrack .wknob{position:absolute;left:calc(50% - 27px);top:7px;width:54px;height:54px;border-radius:50%;background:#fff;box-shadow:0 6px 18px rgba(0,0,0,.4);cursor:grab}
+.wtrack .wfill{position:absolute;top:0;bottom:0;left:50%;width:0}
+.hintpulse{animation:hp 1.8s ease-in-out infinite}
+@keyframes hp{0%,100%{transform:translateX(0);opacity:.7}50%{transform:translateX(8px);opacity:1}}
+.stagger>*{animation:rise .6s cubic-bezier(.2,.8,.2,1) both}
+@keyframes rise{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:none}}
+.ck.off{background:#fff}
+.perm{position:absolute;inset:0;z-index:70;background:rgba(0,0,0,.5);display:flex;align-items:flex-end;justify-content:center;padding:0 16px 40px;opacity:0;pointer-events:none;transition:opacity .3s}
+.perm.show{opacity:1;pointer-events:auto}
+.pbox{width:100%;background:#F2F2F4;color:#111;border-radius:30px;padding:26px 22px 14px;text-align:center;transform:translateY(40px);transition:transform .5s cubic-bezier(.32,.72,0,1)}
+.perm.show .pbox{transform:none}
+.pic{width:52px;height:52px;border-radius:50%;background:#FCF147;display:grid;place-items:center;margin:0 auto 14px}
+.pt{font-size:20px;font-weight:600;letter-spacing:-.3px;line-height:1.25}.ps{font-size:14.5px;color:#6B6B70;margin:10px 6px 18px;line-height:1.45}
+.pbox button{all:unset;display:block;box-sizing:border-box;width:100%;height:54px;border-radius:27px;background:#111113;color:#fff;font-weight:600;font-size:16.5px;text-align:center;line-height:54px;cursor:pointer;margin-top:8px}
+.pbox button.ghost{background:transparent;color:#55555A}
+.sw-hint{transition:opacity .2s}
+</style></head><body>
+<div class="cap"><b>intent.</b> clickable prototype · v1</div>
+<div class="hint">Tap pills and rows · swipe the keypad, cards and sliders</div>
+<div class="stage"><div class="device" id="dev">
+<section class="scr" data-s="home" style="">
+ <div class="isl"></div>
+ <div class="sb"><span>9:41</span><span class="r"><svg width="18" height="12" viewBox="0 0 18 12"><rect x="0" y="8" width="3" height="4" rx="1" fill="currentColor"/><rect x="5" y="5.5" width="3" height="6.5" rx="1" fill="currentColor"/><rect x="10" y="3" width="3" height="9" rx="1" fill="currentColor"/><rect x="15" y="0" width="3" height="12" rx="1" fill="currentColor"/></svg><svg width="16" height="12" viewBox="0 0 16 12"><path d="M8 11.5 5.6 9a3.4 3.4 0 0 1 4.8 0Z M2.8 6.3a7.4 7.4 0 0 1 10.4 0l-1.5 1.5a5.3 5.3 0 0 0-7.4 0Z M0 3.5a11.3 11.3 0 0 1 16 0L14.5 5A9.2 9.2 0 0 0 1.5 5Z" fill="currentColor"/></svg><svg width="27" height="13" viewBox="0 0 27 13"><rect x=".5" y=".5" width="23" height="12" rx="3.5" fill="none" stroke="currentColor" opacity=".4"/><rect x="2" y="2" width="20" height="9" rx="2.2" fill="currentColor"/><path d="M25 4.5v4a2 2 0 0 0 0-4Z" fill="currentColor" opacity=".4"/></svg></span></div>
+ <div class="top">
+  <div class="av" style="width:48px;height:48px" data-av="0"></div>
+  <svg class="ic" style="color:#BDBDC2" viewBox="0 0 24 24"><path d="M6 8a6 6 0 1 1 12 0c0 7 3 9 3 9H3s3-2 3-9" fill="#BDBDC2" stroke="none"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg>
+ </div>
+ <div style="padding:34px 24px 0">
+  <div class="lbl">Left this month</div>
+  <div class="big" style="margin-top:10px">₹48,215<small>.40</small></div>
+  <div class="pills">
+   <div class="pill w"><span class="dot"><svg class="ic" style="width:18px;height:18px" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></span>Log</div>
+   <div class="pill"><svg class="ic" style="width:19px;height:19px" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><path d="M14 14h3v3h-3zM20 14v.01M14 20h.01M17 20h4v-3"/></svg>Scan &amp; Pay</div>
+   <div class="pill">SMS <span class="badge">3</span></div>
+  </div>
+ </div>
+ <!-- spending capsule -->
+ <div style="margin:28px 16px 0;height:92px;border-radius:30px;background:var(--card);display:flex;align-items:center;justify-content:space-between;padding:0 20px 0 22px;position:relative">
+  <div><div class="lbl" style="font-size:16px">Spent · 18 days left</div><div style="font-size:24px;font-weight:600;margin-top:4px;letter-spacing:-.4px">₹31,840 <span style="color:var(--grey2);font-size:16px;font-weight:500">of 80k</span></div></div>
+  <div style="position:relative;width:132px;height:70px">
+   <span style="position:absolute;left:8px;top:16px;width:44px;height:44px;border-radius:50%;background:var(--y);display:grid;place-items:center;color:#111;box-shadow:0 0 0 3px var(--card)"><svg class="ic" style="width:20px;height:20px" viewBox="0 0 24 24"><path d="M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2M7 2v20M21 15V2a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2h3Zm0 0v7"/></svg></span>
+   <span style="position:absolute;left:46px;top:-2px;width:38px;height:38px;border-radius:50%;background:var(--m);display:grid;place-items:center;color:#111;box-shadow:0 0 0 3px var(--card)"><svg class="ic" style="width:17px;height:17px" viewBox="0 0 24 24"><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4zM3 6h18M16 10a4 4 0 0 1-8 0"/></svg></span>
+   <span style="position:absolute;left:66px;top:30px;width:36px;height:36px;border-radius:50%;background:var(--b);display:grid;place-items:center;color:#fff;box-shadow:0 0 0 3px var(--card)"><svg class="ic" style="width:16px;height:16px" viewBox="0 0 24 24"><path d="M5 17h14M6 17l1.5-6h9L18 17M8 21v-4M16 21v-4M9 11l1-4h4l1 4"/></svg></span>
+   <span style="position:absolute;right:0;top:12px;width:40px;height:40px;border-radius:50%;background:#EDEDED;color:#111;display:grid;place-items:center;font-size:13px;font-weight:700;box-shadow:0 0 0 3px var(--card)">+6</span>
+  </div>
+ </div>
+ <div class="sheet" style="top:440px">
+  <div class="handle"></div>
+  <div class="shead">
+   <span class="cbtn"><svg class="ic" viewBox="0 0 24 24"><path d="M4 7h16M7 12h10M10 17h4"/></svg></span>
+   <span style="font-size:19px;font-weight:600;color:#3A3A3E">Transactions</span>
+   <span class="cbtn"><svg class="ic" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg></span>
+  </div>
+  <div class="row"><div class="av" style="background:var(--ink);color:#fff"><svg class="ic" style="width:21px" viewBox="0 0 24 24"><path d="M3 11h18a9 9 0 0 1-18 0ZM8 7c0-2 2-2 2-4M12 7c0-2 2-2 2-4"/></svg><i class="st" style="background:var(--y)"></i></div><div class="rt"><b>Swiggy</b><span>9:42 pm · from SMS · Convenience</span></div><div class="amt">−₹640</div></div>
+  <div class="row"><div class="av" style="background:#F1F1F3;color:#111"><svg class="ic" style="width:21px" viewBox="0 0 24 24"><path d="M4 16V9a5 5 0 0 1 5-5h4l5 6v6M2 16h20M6 19.5a1.5 1.5 0 1 0 0-.01M18 19.5a1.5 1.5 0 1 0 0-.01M9 4v6h9"/></svg><i class="st" style="background:var(--m)"></i></div><div class="rt"><b>Auto ride</b><span>7:15 pm · Necessity</span></div><div class="amt">−₹120</div></div>
+  <div class="row"><div class="av" data-av="1"><i class="st" style="background:var(--b)"></i></div><div class="rt"><b>Rahul paid you</b><span>5:30 pm · Goa split</span></div><div class="amt pos">+₹1,200</div></div>
+  <div class="row"><div class="av" style="background:#F1F1F3;color:#111"><svg class="ic" style="width:21px" viewBox="0 0 24 24"><path d="M4 2v20l2-1 2 1 2-1 2 1 2-1 2 1 2-1 2 1V2l-2 1-2-1-2 1-2-1-2 1-2-1-2 1ZM8 8h8M8 12h8M8 16h5"/></svg><i class="st" style="background:var(--m)"></i></div><div class="rt"><b>Airtel postpaid</b><span>Due Mon · Recurring</span></div><div class="amt" style="color:#A0A0A5">₹499</div></div>
+  <div style="height:120px"></div>
+ </div>
+ <div class="nav"><i><svg class="ic" viewBox="0 0 24 24"><circle cx="9" cy="7" r="3.2" fill="currentColor"/><path d="M3 20c0-3.5 2.7-6 6-6s6 2.5 6 6Z" fill="currentColor"/><circle cx="17" cy="8" r="2.6" fill="currentColor"/><path d="M16 14c3 0 5 2.2 5 5h-4" fill="currentColor"/></svg></i><i class="on"><svg class="ic" viewBox="0 0 24 24"><path d="M3 10.5 12 3l9 7.5V21h-6v-6H9v6H3z" fill="currentColor"/></svg></i><i><svg class="ic" viewBox="0 0 24 24"><path d="M12 3v9h9A9 9 0 1 1 12 3Z" fill="currentColor"/><path d="M15 2.5A7 7 0 0 1 21.5 9H15Z" fill="currentColor"/></svg></i><i><svg class="ic" viewBox="0 0 24 24"><rect x="2" y="6" width="17" height="12" rx="2.5" fill="currentColor"/><path d="M5 3.5h14a3 3 0 0 1 3 3V15" /></svg></i></div>
+</section>
+<section class="scr" data-s="insights" style="">
+ <div class="isl"></div>
+ <div class="sb"><span>9:41</span><span class="r"><svg width="18" height="12" viewBox="0 0 18 12"><rect x="0" y="8" width="3" height="4" rx="1" fill="currentColor"/><rect x="5" y="5.5" width="3" height="6.5" rx="1" fill="currentColor"/><rect x="10" y="3" width="3" height="9" rx="1" fill="currentColor"/><rect x="15" y="0" width="3" height="12" rx="1" fill="currentColor"/></svg><svg width="16" height="12" viewBox="0 0 16 12"><path d="M8 11.5 5.6 9a3.4 3.4 0 0 1 4.8 0Z M2.8 6.3a7.4 7.4 0 0 1 10.4 0l-1.5 1.5a5.3 5.3 0 0 0-7.4 0Z M0 3.5a11.3 11.3 0 0 1 16 0L14.5 5A9.2 9.2 0 0 0 1.5 5Z" fill="currentColor"/></svg><svg width="27" height="13" viewBox="0 0 27 13"><rect x=".5" y=".5" width="23" height="12" rx="3.5" fill="none" stroke="currentColor" opacity=".4"/><rect x="2" y="2" width="20" height="9" rx="2.2" fill="currentColor"/><path d="M25 4.5v4a2 2 0 0 0 0-4Z" fill="currentColor" opacity=".4"/></svg></span></div>
+ <div class="top" style="padding-top:16px"><span class="title">Insights</span><span class="addp">December ⌄</span></div>
+ <div style="display:flex;align-items:center;gap:22px;padding:12px 24px 0">
+  <svg width="150" height="150" viewBox="0 0 150 150" id="donut"></svg>
+  <div style="flex:1">
+   <div class="lbl" style="font-size:15px">Spent</div>
+   <div style="font-size:34px;font-weight:600;letter-spacing:-1px">₹31,840</div>
+   <div style="display:inline-flex;margin-top:8px;height:28px;border-radius:14px;background:var(--card);padding:0 11px;align-items:center;font-size:13.5px;font-weight:600;color:var(--m)">↓ 4% vs Nov</div>
+  </div>
+ </div>
+ <div style="display:flex;gap:6px;padding:14px 16px 0;flex-wrap:wrap;row-gap:6px">
+  <span class="pill" style="height:36px;font-size:14px;padding:0 13px;gap:7px"><i style="width:9px;height:9px;border-radius:50%;background:var(--y)"></i>Food 39%</span>
+  <span class="pill" style="height:36px;font-size:14px;padding:0 13px;gap:7px"><i style="width:9px;height:9px;border-radius:50%;background:var(--m)"></i>Shopping 28%</span>
+  <span class="pill" style="height:36px;font-size:14px;padding:0 13px;gap:7px"><i style="width:9px;height:9px;border-radius:50%;background:var(--b)"></i>Travel 19%</span>
+  <span class="pill" style="height:36px;font-size:14px;padding:0 13px;gap:7px"><i style="width:9px;height:9px;border-radius:50%;background:#EDEDED"></i>Bills 14%</span>
+ </div>
+ <div class="sheet" style="top:396px;padding:0 20px">
+  <div class="handle"></div>
+  <div style="display:flex;justify-content:space-between;align-items:center;margin-top:16px"><span class="sect">Why you spent</span><span style="font-size:15px;font-weight:600;color:#3A3A3E">Habit <span style="font-size:22px">72</span><span class="sub">/100</span></span></div>
+  <div style="display:flex;height:14px;border-radius:7px;overflow:hidden;gap:3px;margin-top:14px">
+   <i style="flex:34;background:var(--ink)"></i><i style="flex:22;background:#5A5A5F"></i><i style="flex:18;background:var(--y)"></i><i style="flex:12;background:#C9C9CE"></i><i style="flex:9;background:#E4E4E7"></i><i style="flex:5;background:#FF6B57"></i>
+  </div>
+  <div style="display:flex;justify-content:space-between;margin-top:9px" class="sub"><span>Necessity · Planned</span><span>Convenience</span><span>Impulsive</span></div>
+  <div style="margin-top:18px;border-radius:24px;background:#F7F7F8;padding:16px 18px;display:flex;align-items:center;gap:14px">
+   <div style="flex:1"><div class="sub">Could have saved</div><div style="font-size:26px;font-weight:600;letter-spacing:-.6px;margin-top:2px">₹2,140</div></div>
+   <div style="height:40px;border-radius:20px;background:var(--ink);color:#fff;font-weight:600;font-size:15px;padding:0 16px;display:flex;align-items:center;gap:8px">Rate 5 <span class="badge" style="background:var(--y)">→</span></div>
+  </div>
+  <div style="display:flex;justify-content:space-between;align-items:center;margin-top:16px"><span class="sect">Compare months</span><span class="seg"><span class="on" style="height:30px;font-size:14px;padding:0 12px">6M</span><span style="height:30px;font-size:14px;padding:0 12px">1Y</span></span></div>
+  <div style="display:flex;align-items:flex-end;justify-content:space-between;height:88px;margin-top:30px;padding:0 6px" id="bars"></div>
+  <div style="display:flex;justify-content:space-between;padding:8px 6px 0" class="sub"><span>Jul</span><span>Aug</span><span>Sep</span><span>Oct</span><span>Nov</span><span style="color:var(--ink);font-weight:600">Dec</span></div>
+  <div style="height:120px"></div>
+ </div>
+ <div class="nav"><i><svg class="ic" viewBox="0 0 24 24"><circle cx="9" cy="7" r="3.2" fill="currentColor"/><path d="M3 20c0-3.5 2.7-6 6-6s6 2.5 6 6Z" fill="currentColor"/><circle cx="17" cy="8" r="2.6" fill="currentColor"/><path d="M16 14c3 0 5 2.2 5 5h-4" fill="currentColor"/></svg></i><i><svg class="ic" viewBox="0 0 24 24"><path d="M3 10.5 12 3l9 7.5V21h-6v-6H9v6H3z" fill="currentColor"/></svg></i><i class="on"><svg class="ic" viewBox="0 0 24 24"><path d="M12 3v9h9A9 9 0 1 1 12 3Z" fill="currentColor"/><path d="M15 2.5A7 7 0 0 1 21.5 9H15Z" fill="currentColor"/></svg></i><i><svg class="ic" viewBox="0 0 24 24"><rect x="2" y="6" width="17" height="12" rx="2.5" fill="currentColor"/><path d="M5 3.5h14a3 3 0 0 1 3 3V15"/></svg></i></div>
+</section>
+<section class="scr" data-s="wallet" style="">
+ <div class="isl"></div>
+ <div class="sb"><span>9:41</span><span class="r"><svg width="18" height="12" viewBox="0 0 18 12"><rect x="0" y="8" width="3" height="4" rx="1" fill="currentColor"/><rect x="5" y="5.5" width="3" height="6.5" rx="1" fill="currentColor"/><rect x="10" y="3" width="3" height="9" rx="1" fill="currentColor"/><rect x="15" y="0" width="3" height="12" rx="1" fill="currentColor"/></svg><svg width="16" height="12" viewBox="0 0 16 12"><path d="M8 11.5 5.6 9a3.4 3.4 0 0 1 4.8 0Z M2.8 6.3a7.4 7.4 0 0 1 10.4 0l-1.5 1.5a5.3 5.3 0 0 0-7.4 0Z M0 3.5a11.3 11.3 0 0 1 16 0L14.5 5A9.2 9.2 0 0 0 1.5 5Z" fill="currentColor"/></svg><svg width="27" height="13" viewBox="0 0 27 13"><rect x=".5" y=".5" width="23" height="12" rx="3.5" fill="none" stroke="currentColor" opacity=".4"/><rect x="2" y="2" width="20" height="9" rx="2.2" fill="currentColor"/><path d="M25 4.5v4a2 2 0 0 0 0-4Z" fill="currentColor" opacity=".4"/></svg></span></div>
+ <div class="top" style="padding-top:16px;margin-bottom:20px"><span class="title">Wallet</span><span class="addp">Add account</span></div>
+ <div class="seg" style="margin:0 24px 20px;background:var(--card)"><span class="on" style="background:#EDEDED">Accounts</span><span>Goals</span><span>Bills</span></div>
+ <div id="cards"></div>
+ <div class="nav"><i><svg class="ic" viewBox="0 0 24 24"><circle cx="9" cy="7" r="3.2" fill="currentColor"/><path d="M3 20c0-3.5 2.7-6 6-6s6 2.5 6 6Z" fill="currentColor"/><circle cx="17" cy="8" r="2.6" fill="currentColor"/><path d="M16 14c3 0 5 2.2 5 5h-4" fill="currentColor"/></svg></i><i><svg class="ic" viewBox="0 0 24 24"><path d="M3 10.5 12 3l9 7.5V21h-6v-6H9v6H3z" fill="currentColor"/></svg></i><i><svg class="ic" viewBox="0 0 24 24"><path d="M12 3v9h9A9 9 0 1 1 12 3Z" fill="currentColor"/><path d="M15 2.5A7 7 0 0 1 21.5 9H15Z" fill="currentColor"/></svg></i><i class="on"><svg class="ic" viewBox="0 0 24 24"><rect x="2" y="6" width="17" height="12" rx="2.5" fill="currentColor"/><path d="M5 3.5h14a3 3 0 0 1 3 3V15"/></svg></i></div>
+</section>
+<section class="scr" data-s="people" style="">
+ <div class="isl"></div>
+ <div class="sb"><span>9:41</span><span class="r"><svg width="18" height="12" viewBox="0 0 18 12"><rect x="0" y="8" width="3" height="4" rx="1" fill="currentColor"/><rect x="5" y="5.5" width="3" height="6.5" rx="1" fill="currentColor"/><rect x="10" y="3" width="3" height="9" rx="1" fill="currentColor"/><rect x="15" y="0" width="3" height="12" rx="1" fill="currentColor"/></svg><svg width="16" height="12" viewBox="0 0 16 12"><path d="M8 11.5 5.6 9a3.4 3.4 0 0 1 4.8 0Z M2.8 6.3a7.4 7.4 0 0 1 10.4 0l-1.5 1.5a5.3 5.3 0 0 0-7.4 0Z M0 3.5a11.3 11.3 0 0 1 16 0L14.5 5A9.2 9.2 0 0 0 1.5 5Z" fill="currentColor"/></svg><svg width="27" height="13" viewBox="0 0 27 13"><rect x=".5" y=".5" width="23" height="12" rx="3.5" fill="none" stroke="currentColor" opacity=".4"/><rect x="2" y="2" width="20" height="9" rx="2.2" fill="currentColor"/><path d="M25 4.5v4a2 2 0 0 0 0-4Z" fill="currentColor" opacity=".4"/></svg></span></div>
+ <div class="top" style="padding-top:16px"><span class="title">People</span><span class="addp">Split</span></div>
+ <div id="grid" style="display:grid;grid-template-columns:repeat(3,1fr);row-gap:22px;padding:26px 12px 0;text-align:center"></div>
+ <div class="sheet" style="top:470px">
+  <div class="handle"></div>
+  <div class="shead" style="padding:12px 16px 8px"><span class="seg"><span class="on">They owe</span><span>I owe</span></span><span class="cbtn"><svg class="ic" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg></span></div>
+  <div class="row"><div class="av" data-av="2"><i class="st" style="background:var(--y)"></i></div><div class="rt"><b>Kiran</b><span>Goa trip split · 12 days</span></div><div class="chip" style="background:var(--ink);color:#fff">Remind</div></div>
+  <div class="row"><div class="av" data-av="3"><i class="st" style="background:var(--m)"></i></div><div class="rt"><b>Ravi</b><span>Cab to airport · 2 days</span></div><div class="chip">Remind</div></div>
+  <div class="row"><div class="av" data-av="4"><i class="st" style="background:var(--m)"></i></div><div class="rt"><b>Sai</b><span>Biryani night · 4 days</span></div><div class="chip">Remind</div></div>
+ </div>
+ <div class="nav"><i class="on"><svg class="ic" viewBox="0 0 24 24"><circle cx="9" cy="7" r="3.2" fill="currentColor"/><path d="M3 20c0-3.5 2.7-6 6-6s6 2.5 6 6Z" fill="currentColor"/><circle cx="17" cy="8" r="2.6" fill="currentColor"/><path d="M16 14c3 0 5 2.2 5 5h-4" fill="currentColor"/></svg></i><i><svg class="ic" viewBox="0 0 24 24"><path d="M3 10.5 12 3l9 7.5V21h-6v-6H9v6H3z" fill="currentColor"/></svg></i><i><svg class="ic" viewBox="0 0 24 24"><path d="M12 3v9h9A9 9 0 1 1 12 3Z" fill="currentColor"/><path d="M15 2.5A7 7 0 0 1 21.5 9H15Z" fill="currentColor"/></svg></i><i><svg class="ic" viewBox="0 0 24 24"><rect x="2" y="6" width="17" height="12" rx="2.5" fill="currentColor"/><path d="M5 3.5h14a3 3 0 0 1 3 3V15"/></svg></i></div>
+</section>
+<section class="scr" data-s="log" style="">
+ <div class="isl"></div>
+ <div class="sb"><span>9:41</span><span class="r"><svg width="18" height="12" viewBox="0 0 18 12"><rect x="0" y="8" width="3" height="4" rx="1" fill="currentColor"/><rect x="5" y="5.5" width="3" height="6.5" rx="1" fill="currentColor"/><rect x="10" y="3" width="3" height="9" rx="1" fill="currentColor"/><rect x="15" y="0" width="3" height="12" rx="1" fill="currentColor"/></svg><svg width="16" height="12" viewBox="0 0 16 12"><path d="M8 11.5 5.6 9a3.4 3.4 0 0 1 4.8 0Z M2.8 6.3a7.4 7.4 0 0 1 10.4 0l-1.5 1.5a5.3 5.3 0 0 0-7.4 0Z M0 3.5a11.3 11.3 0 0 1 16 0L14.5 5A9.2 9.2 0 0 0 1.5 5Z" fill="currentColor"/></svg><svg width="27" height="13" viewBox="0 0 27 13"><rect x=".5" y=".5" width="23" height="12" rx="3.5" fill="none" stroke="currentColor" opacity=".4"/><rect x="2" y="2" width="20" height="9" rx="2.2" fill="currentColor"/><path d="M25 4.5v4a2 2 0 0 0 0-4Z" fill="currentColor" opacity=".4"/></svg></span></div>
+ <div style="position:absolute;left:22px;right:22px;top:58px;height:40px;border-radius:30px 30px 0 0;background:#2A2A2C"></div>
+ <div class="sheet" style="top:72px;left:0;right:0;border-radius:36px 36px 52px 52px">
+  <div class="handle"></div>
+  <div style="text-align:center;margin-top:12px"><span class="seg" style="background:transparent"><span class="on" style="background:var(--soft);box-shadow:none">Expense</span><span>Income</span></span></div>
+  <div style="text-align:center;margin-top:8px;font-size:15px;font-weight:500;color:#8A8A8F">Swiggy · HDFC UPI ⌄</div>
+  <div style="text-align:center;margin-top:44px;font-size:72px;font-weight:700;letter-spacing:-2.5px;color:#3A3A3E;line-height:1">₹640</div>
+  <div style="text-align:center;margin-top:12px;font-size:15px;color:#A0A0A5">Left <span style="color:#6B6B70;font-weight:600;border-bottom:1.5px dotted #B5B5BA">₹48,215.40</span></div>
+  <div style="display:flex;gap:7px;justify-content:center;flex-wrap:wrap;margin:26px 18px 0">
+   <span class="chip">Planned</span><span class="chip"><i style="background:var(--m)"></i>Necessity</span><span class="chip on"><i style="background:var(--y)"></i>Convenience</span><span class="chip"><i style="background:#FF6B57"></i>Impulsive</span><span class="chip">＋ Split</span>
+  </div>
+  <div style="text-align:center;margin:22px 0 14px;font-size:16px;color:#C2C2C7;font-weight:500">Swipe right to log  →</div>
+  <div class="ops"><span>+</span><span>−</span><span>×</span><span>÷</span></div>
+  <div class="key"><div>1</div><div>2</div><div>3</div><div>4</div><div>5</div><div>6</div><div>7</div><div>8</div><div>9</div><div>.</div><div>0</div><div><svg class="ic" style="width:26px;height:26px" viewBox="0 0 24 24"><path d="M21 4H8l-7 8 7 8h13a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2ZM18 9l-6 6M12 9l6 6"/></svg></div></div>
+ </div>
+</section>
+<section class="scr" data-s="logged" style="background:var(--y);color:#111">
+ <div class="isl"></div>
+ <div style="position:absolute;top:300px;left:0;right:0;text-align:center">
+  <svg viewBox="0 0 24 24" style="width:64px;height:64px;margin:0 auto;stroke:#111;fill:none;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round"><path d="M4 12.5 9.5 18 20 6"/></svg>
+  <div style="font-size:48px;font-weight:700;letter-spacing:-1.5px;margin-top:14px">₹640</div>
+  <div style="font-size:19px;font-weight:500;margin-top:6px;opacity:.8">Logged · Food · Convenience</div>
+  <div style="display:inline-block;margin-top:26px;background:rgba(0,0,0,.08);border-radius:22px;padding:12px 18px;font-size:15.5px;font-weight:600">3rd delivery this week · ₹1,720</div>
+ </div>
+ <div style="position:absolute;bottom:60px;left:0;right:0;text-align:center;font-size:15px;opacity:.45;font-weight:500">Tap anywhere to close</div>
+</section>
+<section class="scr" data-s="ledger" style=""><div class="sb"><span>9:41</span><span class="r"><svg width="18" height="12" viewBox="0 0 18 12"><rect x="0" y="8" width="3" height="4" rx="1" fill="currentColor"/><rect x="5" y="5.5" width="3" height="6.5" rx="1" fill="currentColor"/><rect x="10" y="3" width="3" height="9" rx="1" fill="currentColor"/><rect x="15" y="0" width="3" height="12" rx="1" fill="currentColor"/></svg><svg width="16" height="12" viewBox="0 0 16 12"><path d="M8 11.5 5.6 9a3.4 3.4 0 0 1 4.8 0Z M2.8 6.3a7.4 7.4 0 0 1 10.4 0l-1.5 1.5a5.3 5.3 0 0 0-7.4 0Z M0 3.5a11.3 11.3 0 0 1 16 0L14.5 5A9.2 9.2 0 0 0 1.5 5Z" fill="currentColor"/></svg><svg width="27" height="13" viewBox="0 0 27 13"><rect x=".5" y=".5" width="23" height="12" rx="3.5" fill="none" stroke="currentColor" opacity=".4"/><rect x="2" y="2" width="20" height="9" rx="2.2" fill="currentColor"/><path d="M25 4.5v4a2 2 0 0 0 0-4Z" fill="currentColor" opacity=".4"/></svg></span></div><div class="isl"></div>
+<div class="top" style="padding-top:16px"><span class="back"><svg class="ic" style="width:21px;height:21px;color:currentColor" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></span><span style="font-size:20px;font-weight:600">Transactions</span><span class="addp" style="height:42px">CSV</span></div>
+<div class="srch"><svg class="ic" style="width:19px;height:19px;color:currentColor" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg>Search Swiggy, food, impulsive…</div>
+<div class="hscroll"><span class="dk on">December ⌄</span><span class="dk">Expense</span><span class="dk">UPI</span><span class="dk"><i style="width:8px;height:8px;border-radius:50%;background:var(--y)"></i>Avoidable</span><span class="dk">Card</span></div>
+<div style="display:flex;justify-content:space-between;margin:16px 16px 0;padding:14px 18px;border-radius:24px;background:var(--card)">
+ <div><div style="font-size:13px;color:#8E8E93">Entries</div><div style="font-size:20px;font-weight:600;margin-top:2px">42</div></div>
+ <div><div style="font-size:13px;color:#8E8E93">Out</div><div style="font-size:20px;font-weight:600;margin-top:2px">₹31,840</div></div>
+ <div><div style="font-size:13px;color:#8E8E93">In</div><div style="font-size:20px;font-weight:600;margin-top:2px;color:var(--m)">₹12,400</div></div>
+ <div><div style="font-size:13px;color:#8E8E93">Avoidable</div><div style="font-size:20px;font-weight:600;margin-top:2px;color:var(--y)">₹2,140</div></div>
+</div>
+<div class="sheet" style="top:322px"><div class="handle"></div>
+<div class="grp"><span>Today</span><span>−₹760</span></div>
+<div class="row" style="padding:9px 20px"><div class="av" style="background:#111113;color:#fff"><svg class="ic" style="width:21px;height:21px;color:currentColor" viewBox="0 0 24 24"><path d="M3 11h18a9 9 0 0 1-18 0ZM8 7c0-2 2-2 2-4M12 7c0-2 2-2 2-4"/></svg><i class="st" style="background:var(--y)"></i></div><div class="rt"><b>Swiggy<em class="tag">Unplanned</em></b><span>9:42 pm · HDFC UPI · Convenience</span></div><div class="amt">−₹640</div></div>
+<div class="row" style="padding:9px 20px"><div class="av" style="background:#F1F1F3;color:#111"><svg class="ic" style="width:21px;height:21px;color:currentColor" viewBox="0 0 24 24"><path d="M4 16V9a5 5 0 0 1 5-5h4l5 6v6M2 16h20M9 4v6h9"/><circle cx="6" cy="19" r="1.6"/><circle cx="18" cy="19" r="1.6"/></svg><i class="st" style="background:var(--m)"></i></div><div class="rt"><b>Auto ride</b><span>7:15 pm · Cash · Necessity</span></div><div class="amt">−₹120</div></div>
+<div class="grp"><span>Yesterday · Fri 12</span><span>+₹580</span></div>
+<div class="row" style="padding:9px 20px"><div class="av" data-av="1"><i class="st" style="background:var(--b)"></i></div><div class="rt"><b>Rahul paid you</b><span>5:30 pm · SBI · Goa split</span></div><div class="amt pos">+₹1,200</div></div>
+<div class="row" style="padding:9px 20px"><div class="av" style="background:#F1F1F3;color:#111"><svg class="ic" style="width:21px;height:21px;color:currentColor" viewBox="0 0 24 24"><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4zM3 6h18M16 10a4 4 0 0 1-8 0"/></svg><i class="st" style="background:#FF6B57"></i></div><div class="rt"><b>Myntra<em class="tag">Unplanned</em></b><span>2:10 pm · Card · Impulsive</span></div><div class="amt">−₹620</div></div>
+<div class="row" style="padding:9px 20px"><div class="av" style="background:#F1F1F3;color:#111"><svg class="ic" style="width:21px;height:21px;color:currentColor" viewBox="0 0 24 24"><path d="M4 2v20l2-1 2 1 2-1 2 1 2-1 2 1 2-1 2 1V2l-2 1-2-1-2 1-2-1-2 1-2-1-2 1ZM8 8h8M8 12h8"/></svg><i class="st" style="background:var(--m)"></i></div><div class="rt"><b>Airtel postpaid</b><span>10:00 am · Auto-logged · Bill</span></div><div class="amt">−₹499</div></div>
+<div style="height:100px"></div></div>
+</section>
+<section class="scr" data-s="worth" style=""><div class="sb"><span>9:41</span><span class="r"><svg width="18" height="12" viewBox="0 0 18 12"><rect x="0" y="8" width="3" height="4" rx="1" fill="currentColor"/><rect x="5" y="5.5" width="3" height="6.5" rx="1" fill="currentColor"/><rect x="10" y="3" width="3" height="9" rx="1" fill="currentColor"/><rect x="15" y="0" width="3" height="12" rx="1" fill="currentColor"/></svg><svg width="16" height="12" viewBox="0 0 16 12"><path d="M8 11.5 5.6 9a3.4 3.4 0 0 1 4.8 0Z M2.8 6.3a7.4 7.4 0 0 1 10.4 0l-1.5 1.5a5.3 5.3 0 0 0-7.4 0Z M0 3.5a11.3 11.3 0 0 1 16 0L14.5 5A9.2 9.2 0 0 0 1.5 5Z" fill="currentColor"/></svg><svg width="27" height="13" viewBox="0 0 27 13"><rect x=".5" y=".5" width="23" height="12" rx="3.5" fill="none" stroke="currentColor" opacity=".4"/><rect x="2" y="2" width="20" height="9" rx="2.2" fill="currentColor"/><path d="M25 4.5v4a2 2 0 0 0 0-4Z" fill="currentColor" opacity=".4"/></svg></span></div><div class="isl"></div>
+<div class="top" style="padding-top:16px"><span class="back"><svg class="ic" style="width:21px;height:21px" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></span><span style="font-size:20px;font-weight:600">Worth it?</span><span class="dk wcount">1 of 5</span></div>
+<div style="padding:22px 24px 0"><div class="lbl" style="font-size:16px">Rate this week</div><div style="font-size:30px;font-weight:600;letter-spacing:-.8px;margin-top:6px">₹2,140 <span style="color:#6B6B6F;font-size:18px;font-weight:500">to look back on</span></div></div>
+<div class="deck"></div><div style="position:absolute;left:16px;right:16px;bottom:126px;display:flex;justify-content:center;gap:6px"><i style="width:7px;height:7px;border-radius:4px;background:#fff"></i><i style="width:7px;height:7px;border-radius:4px;background:#fff"></i><i style="width:22px;height:7px;border-radius:4px;background:#fff"></i><i style="width:7px;height:7px;border-radius:4px;background:#3A3A3E"></i><i style="width:7px;height:7px;border-radius:4px;background:#3A3A3E"></i></div>
+<div class="wtrack"><span class="wl">← Not worth it</span><span class="wfill"></span><span class="wknob"></span><span class="wr">Worth it →</span></div></section>
+<section class="scr" data-s="camera" style="background:#0E0E10"><div class="sb"><span>9:41</span><span class="r"><svg width="18" height="12" viewBox="0 0 18 12"><rect x="0" y="8" width="3" height="4" rx="1" fill="currentColor"/><rect x="5" y="5.5" width="3" height="6.5" rx="1" fill="currentColor"/><rect x="10" y="3" width="3" height="9" rx="1" fill="currentColor"/><rect x="15" y="0" width="3" height="12" rx="1" fill="currentColor"/></svg><svg width="16" height="12" viewBox="0 0 16 12"><path d="M8 11.5 5.6 9a3.4 3.4 0 0 1 4.8 0Z M2.8 6.3a7.4 7.4 0 0 1 10.4 0l-1.5 1.5a5.3 5.3 0 0 0-7.4 0Z M0 3.5a11.3 11.3 0 0 1 16 0L14.5 5A9.2 9.2 0 0 0 1.5 5Z" fill="currentColor"/></svg><svg width="27" height="13" viewBox="0 0 27 13"><rect x=".5" y=".5" width="23" height="12" rx="3.5" fill="none" stroke="currentColor" opacity=".4"/><rect x="2" y="2" width="20" height="9" rx="2.2" fill="currentColor"/><path d="M25 4.5v4a2 2 0 0 0 0-4Z" fill="currentColor" opacity=".4"/></svg></span></div><div class="isl"></div>
+<div style="position:absolute;inset:0;background:radial-gradient(120% 80% at 50% 40%,#3a3a3d 0,#1a1a1c 55%,#0e0e10 100%)"></div>
+<div style="position:absolute;left:70px;top:300px;width:250px;height:250px;border-radius:18px;background:#fff;opacity:.08"></div>
+<div class="top" style="position:relative;padding-top:16px"><span class="back" style="background:rgba(255,255,255,.12)"><svg class="ic" style="width:21px;height:21px" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></span><span style="font-size:18px;font-weight:600">Scan any UPI QR</span><span class="back" style="background:rgba(255,255,255,.12)"><svg class="ic" style="width:19px;height:19px" viewBox="0 0 24 24"><path d="M7 2v11h3v9l7-12h-4l4-8z"/></svg></span></div>
+<div style="position:absolute;left:55px;top:285px;width:280px;height:280px">
+ <i style="width:56px;height:56px;position:absolute;border-color:#fff;border-style:solid;border-width:0;left:0;top:0;border-left-width:5px;border-top-width:5px;border-radius:30px 0 0 0"></i><i style="width:56px;height:56px;position:absolute;border-color:#fff;border-style:solid;border-width:0;right:0;top:0;border-right-width:5px;border-top-width:5px;border-radius:0 30px 0 0"></i><i style="width:56px;height:56px;position:absolute;border-color:#fff;border-style:solid;border-width:0;left:0;bottom:0;border-left-width:5px;border-bottom-width:5px;border-radius:0 0 0 30px"></i><i style="width:56px;height:56px;position:absolute;border-color:#fff;border-style:solid;border-width:0;right:0;bottom:0;border-right-width:5px;border-bottom-width:5px;border-radius:0 0 30px 0"></i>
+</div>
+<div style="position:absolute;left:0;right:0;top:590px;text-align:center;font-size:15px;color:#C7C7CC">Point at the QR · Chai Point detected</div>
+<div style="position:absolute;left:16px;right:16px;bottom:40px;display:flex;gap:8px">
+ <div class="pill w" style="flex:1;height:58px;border-radius:29px;justify-content:center;padding:0 6px;font-size:16px"><span class="dot"><svg class="ic" style="width:16px;height:16px" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><path d="M14 14h3v3h-3zM20 14v.01M14 20h.01M17 20h4v-3"/></svg></span>Upload QR</div>
+ <div class="pill" style="flex:1;height:58px;border-radius:29px;justify-content:center;font-size:16px;background:rgba(255,255,255,.12)">Enter UPI ID</div>
+</div>
+</section>
+<section class="scr" data-s="sms" style=""><div class="sb"><span>9:41</span><span class="r"><svg width="18" height="12" viewBox="0 0 18 12"><rect x="0" y="8" width="3" height="4" rx="1" fill="currentColor"/><rect x="5" y="5.5" width="3" height="6.5" rx="1" fill="currentColor"/><rect x="10" y="3" width="3" height="9" rx="1" fill="currentColor"/><rect x="15" y="0" width="3" height="12" rx="1" fill="currentColor"/></svg><svg width="16" height="12" viewBox="0 0 16 12"><path d="M8 11.5 5.6 9a3.4 3.4 0 0 1 4.8 0Z M2.8 6.3a7.4 7.4 0 0 1 10.4 0l-1.5 1.5a5.3 5.3 0 0 0-7.4 0Z M0 3.5a11.3 11.3 0 0 1 16 0L14.5 5A9.2 9.2 0 0 0 1.5 5Z" fill="currentColor"/></svg><svg width="27" height="13" viewBox="0 0 27 13"><rect x=".5" y=".5" width="23" height="12" rx="3.5" fill="none" stroke="currentColor" opacity=".4"/><rect x="2" y="2" width="20" height="9" rx="2.2" fill="currentColor"/><path d="M25 4.5v4a2 2 0 0 0 0-4Z" fill="currentColor" opacity=".4"/></svg></span></div><div class="isl"></div>
+<div class="top" style="padding-top:16px"><span class="back"><svg class="ic" style="width:21px;height:21px;color:currentColor" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></span><span style="font-size:20px;font-weight:600">From SMS</span><span class="dk"><svg class="ic" style="width:16px;height:16px;color:currentColor" viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-3-6.7L21 8M21 3v5h-5"/></svg>Scan</span></div>
+<div style="padding:22px 24px 0"><div style="font-size:30px;font-weight:600;letter-spacing:-.8px">5 new payments</div><div style="color:#8E8E93;font-size:15px;margin-top:6px">Last 30 days · 3 OTPs and 1 promo skipped</div></div>
+<div class="sheet" style="top:208px;padding:0 18px"><div class="handle"></div>
+<div style="display:flex;gap:12px;align-items:flex-start;padding:12px 0;border-bottom:1px solid #F1F1F3;"><div class="ck" style="margin-top:10px"><svg viewBox="0 0 24 24" style="width:16px;height:16px;stroke:#fff;fill:none;stroke-width:3;stroke-linecap:round;stroke-linejoin:round"><path d="M5 12.5 10 17 19 7"/></svg></div><div class="av" style="background:#F1F1F3;color:#111"><svg class="ic" style="width:21px;height:21px;color:currentColor" viewBox="0 0 24 24"><path d="M3 11h18a9 9 0 0 1-18 0ZM8 7c0-2 2-2 2-4M12 7c0-2 2-2 2-4"/></svg></div><div class="rt"><b>Swiggy</b><span>HDFC ••7642 · Today</span><div style="display:flex;gap:6px;margin-top:8px"><span class="mini">Food ⌄</span><span class="mini"><i style="background:var(--y)"></i>Convenience ⌄</span></div></div><div class="amt" style="margin-top:2px">−₹640</div></div>
+<div style="display:flex;gap:12px;align-items:flex-start;padding:12px 0;border-bottom:1px solid #F1F1F3;"><div class="ck" style="margin-top:10px"><svg viewBox="0 0 24 24" style="width:16px;height:16px;stroke:#fff;fill:none;stroke-width:3;stroke-linecap:round;stroke-linejoin:round"><path d="M5 12.5 10 17 19 7"/></svg></div><div class="av" style="background:#F1F1F3;color:#111"><svg class="ic" style="width:21px;height:21px;color:currentColor" viewBox="0 0 24 24"><path d="M4 16V9a5 5 0 0 1 5-5h4l5 6v6M2 16h20M9 4v6h9"/><circle cx="6" cy="19" r="1.6"/><circle cx="18" cy="19" r="1.6"/></svg></div><div class="rt"><b>Rapido</b><span>HDFC ••7642 · Today</span><div style="display:flex;gap:6px;margin-top:8px"><span class="mini">Travel ⌄</span><span class="mini"><i style="background:var(--m)"></i>Necessity ⌄</span></div></div><div class="amt" style="margin-top:2px">−₹96</div></div>
+<div style="display:flex;gap:12px;align-items:flex-start;padding:12px 0;border-bottom:1px solid #F1F1F3;"><div class="ck" style="margin-top:10px"><svg viewBox="0 0 24 24" style="width:16px;height:16px;stroke:#fff;fill:none;stroke-width:3;stroke-linecap:round;stroke-linejoin:round"><path d="M5 12.5 10 17 19 7"/></svg></div><div class="av" style="background:#F1F1F3;color:#111"><svg class="ic" style="width:21px;height:21px;color:currentColor" viewBox="0 0 24 24"><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4zM3 6h18M16 10a4 4 0 0 1-8 0"/></svg></div><div class="rt"><b>Amazon</b><span>ICICI card ••3413 · Fri 12</span><div style="display:flex;gap:6px;margin-top:8px"><span class="mini">Shopping ⌄</span><span class="mini"><i style="background:#FF6B57"></i>Impulsive ⌄</span></div></div><div class="amt" style="margin-top:2px">−₹1,299</div></div>
+<div style="display:flex;gap:12px;align-items:flex-start;padding:12px 0;border-bottom:1px solid #F1F1F3;"><div class="ck" style="margin-top:10px"><svg viewBox="0 0 24 24" style="width:16px;height:16px;stroke:#fff;fill:none;stroke-width:3;stroke-linecap:round;stroke-linejoin:round"><path d="M5 12.5 10 17 19 7"/></svg></div><div class="av" style="background:#F1F1F3;color:#111"><svg class="ic" style="width:21px;height:21px;color:currentColor" viewBox="0 0 24 24"><path d="M4 2v20l2-1 2 1 2-1 2 1 2-1 2 1 2-1 2 1V2l-2 1-2-1-2 1-2-1-2 1-2-1-2 1ZM8 8h8M8 12h8"/></svg></div><div class="rt"><b>Jio recharge</b><span>SBI ••5123 · Thu 11</span><div style="display:flex;gap:6px;margin-top:8px"><span class="mini">Bills ⌄</span><span class="mini"><i style="background:var(--m)"></i>Necessity ⌄</span></div></div><div class="amt" style="margin-top:2px">−₹299</div></div>
+<div style="display:flex;gap:12px;align-items:flex-start;padding:12px 0;border-bottom:1px solid #F1F1F3;opacity:.45;"><div class="ck off" style="margin-top:10px"></div><div class="av" style="background:#F1F1F3;color:#111"><svg class="ic" style="width:21px;height:21px;color:currentColor" viewBox="0 0 24 24"><path d="M3 11h18a9 9 0 0 1-18 0ZM8 7c0-2 2-2 2-4M12 7c0-2 2-2 2-4"/></svg></div><div class="rt"><b>Swiggy</b><span>HDFC ••7642 · Today</span><div style="display:flex;gap:6px;margin-top:8px"><span class="mini" style="background:#FFF6B8;color:#6B5E00">Duplicate · same UPI ref</span></div></div><div class="amt" style="margin-top:2px">−₹640</div></div>
+<div style="position:absolute;left:14px;right:14px;bottom:24px;height:60px;border-radius:30px;background:#111113;color:#fff;display:flex;align-items:center;justify-content:center;gap:10px;font-size:17px;font-weight:600">Import 4 · ₹2,334 <span class="badge" style="background:var(--y);width:28px;height:28px;border-radius:50%">→</span></div>
+</div></section>
+<section class="scr" data-s="profile" style=""><div class="sb"><span>9:41</span><span class="r"><svg width="18" height="12" viewBox="0 0 18 12"><rect x="0" y="8" width="3" height="4" rx="1" fill="currentColor"/><rect x="5" y="5.5" width="3" height="6.5" rx="1" fill="currentColor"/><rect x="10" y="3" width="3" height="9" rx="1" fill="currentColor"/><rect x="15" y="0" width="3" height="12" rx="1" fill="currentColor"/></svg><svg width="16" height="12" viewBox="0 0 16 12"><path d="M8 11.5 5.6 9a3.4 3.4 0 0 1 4.8 0Z M2.8 6.3a7.4 7.4 0 0 1 10.4 0l-1.5 1.5a5.3 5.3 0 0 0-7.4 0Z M0 3.5a11.3 11.3 0 0 1 16 0L14.5 5A9.2 9.2 0 0 0 1.5 5Z" fill="currentColor"/></svg><svg width="27" height="13" viewBox="0 0 27 13"><rect x=".5" y=".5" width="23" height="12" rx="3.5" fill="none" stroke="currentColor" opacity=".4"/><rect x="2" y="2" width="20" height="9" rx="2.2" fill="currentColor"/><path d="M25 4.5v4a2 2 0 0 0 0-4Z" fill="currentColor" opacity=".4"/></svg></span></div><div class="isl"></div>
+<div class="top" style="padding-top:16px"><span class="back"><svg class="ic" style="width:21px;height:21px" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></span><span style="font-size:20px;font-weight:600">Profile</span><span class="back"><svg class="ic" style="width:21px;height:21px" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M2 12h3M19 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1"/></svg></span></div>
+<div style="text-align:center;margin-top:22px">
+ <div style="width:104px;height:104px;margin:0 auto;border-radius:50%;box-shadow:0 0 0 4px #2A2A2C" data-av="0"></div>
+ <div style="font-size:26px;font-weight:600;letter-spacing:-.5px;margin-top:14px">Teja</div>
+ <div style="font-size:15px;color:#8E8E93;margin-top:3px">@teja.intent · since Aug 2026</div>
+ <div style="display:inline-flex;gap:8px;margin-top:18px"><div class="pill w"><span class="dot"><svg class="ic" style="width:17px;height:17px" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span>Share December</div></div>
+</div>
+<div style="display:flex;gap:8px;margin:24px 16px 0"><div style="flex:1;height:84px;border-radius:24px;background:var(--card);padding:14px 14px 0"><div style="display:flex;align-items:center;gap:7px;font-size:13.5px;color:#8E8E93"><i style="width:8px;height:8px;border-radius:50%;background:var(--b)"></i>Tracked</div><div style="font-size:24px;font-weight:600;letter-spacing:-.5px;margin-top:8px">₹2.1L</div></div><div style="flex:1;height:84px;border-radius:24px;background:var(--card);padding:14px 14px 0"><div style="display:flex;align-items:center;gap:7px;font-size:13.5px;color:#8E8E93"><i style="width:8px;height:8px;border-radius:50%;background:var(--y)"></i>Habit</div><div style="font-size:24px;font-weight:600;letter-spacing:-.5px;margin-top:8px">72</div></div><div style="flex:1;height:84px;border-radius:24px;background:var(--card);padding:14px 14px 0"><div style="display:flex;align-items:center;gap:7px;font-size:13.5px;color:#8E8E93"><i style="width:8px;height:8px;border-radius:50%;background:var(--m)"></i>Streak</div><div style="font-size:24px;font-weight:600;letter-spacing:-.5px;margin-top:8px">38d</div></div></div>
+<div class="sheet" style="top:476px"><div class="handle"></div>
+ <div class="shead"><span class="cbtn"><svg class="ic" style="width:17px;height:17px" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/></svg></span><span style="font-size:19px;font-weight:600;color:#3A3A3E">Settings</span><span class="cbtn"><svg class="ic" style="width:17px;height:17px" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg></span></div>
+ <div class="row" style="padding:9px 20px"><div class="av" style="background:#F1F1F3;color:#111"><svg class="ic" style="width:21px;height:21px" viewBox="0 0 24 24"><rect x="2" y="6" width="17" height="12" rx="2.5"/><path d="M5 3.5h14a3 3 0 0 1 3 3V15"/></svg><i class=st style=background:var(--b)></i></div><div class="rt"><b>Accounts &amp; UPI</b><span>3 accounts · live balances</span></div><span style="font-size:15px;color:#A0A0A5;white-space:nowrap">₹90.4k</span></div>
+ <div class="row" style="padding:9px 20px"><div class="av" style="background:#F1F1F3;color:#111"><svg class="ic" style="width:21px;height:21px" viewBox="0 0 24 24"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg><i class=st style=background:var(--m)></i></div><div class="rt"><b>Read bank SMS</b><span>On · last scan 9:42 pm</span></div><span style="font-size:15px;color:#A0A0A5;white-space:nowrap">5 new</span></div>
+ <div class="row" style="padding:9px 20px"><div class="av" style="background:#F1F1F3;color:#111"><svg class="ic" style="width:21px;height:21px" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4"/></svg><i class=st style=background:var(--y)></i></div><div class="rt"><b>Savings goal</b><span>₹4,200 of ₹15,000</span></div><span style="font-size:15px;color:#A0A0A5;white-space:nowrap">28%</span></div>
+ <div class="row" style="padding:9px 20px"><div class="av" style="background:#F1F1F3;color:#111"><svg class="ic" style="width:21px;height:21px" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/></svg></div><div class="rt"><b>Categories &amp; intents</b><span>9 categories · 7 drivers</span></div><span style="font-size:15px;color:#A0A0A5;white-space:nowrap">›</span></div>
+ <div class="row" style="padding:9px 20px"><div class="av" style="background:#F1F1F3;color:#111"><svg class="ic" style="width:21px;height:21px" viewBox="0 0 24 24"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></svg></div><div class="rt"><b>Backup &amp; restore</b><span>JSON · 2 days ago</span></div><span style="font-size:15px;color:#A0A0A5;white-space:nowrap">›</span></div>
+</div>
+
+</section>
+<section class="scr" data-s="pay" style=""><div class="sb"><span>9:41</span><span class="r"><svg width="18" height="12" viewBox="0 0 18 12"><rect x="0" y="8" width="3" height="4" rx="1" fill="currentColor"/><rect x="5" y="5.5" width="3" height="6.5" rx="1" fill="currentColor"/><rect x="10" y="3" width="3" height="9" rx="1" fill="currentColor"/><rect x="15" y="0" width="3" height="12" rx="1" fill="currentColor"/></svg><svg width="16" height="12" viewBox="0 0 16 12"><path d="M8 11.5 5.6 9a3.4 3.4 0 0 1 4.8 0Z M2.8 6.3a7.4 7.4 0 0 1 10.4 0l-1.5 1.5a5.3 5.3 0 0 0-7.4 0Z M0 3.5a11.3 11.3 0 0 1 16 0L14.5 5A9.2 9.2 0 0 0 1.5 5Z" fill="currentColor"/></svg><svg width="27" height="13" viewBox="0 0 27 13"><rect x=".5" y=".5" width="23" height="12" rx="3.5" fill="none" stroke="currentColor" opacity=".4"/><rect x="2" y="2" width="20" height="9" rx="2.2" fill="currentColor"/><path d="M25 4.5v4a2 2 0 0 0 0-4Z" fill="currentColor" opacity=".4"/></svg></span></div><div class="isl"></div>
+ <div style="position:absolute;left:22px;right:22px;top:58px;height:40px;border-radius:30px 30px 0 0;background:#2A2A2C"></div>
+ <div class="sheet" style="top:72px;left:0;right:0;border-radius:36px 36px 52px 52px">
+  <div class="handle"></div>
+  <div style="text-align:center;margin-top:12px"><span class="seg" style="background:transparent"><span class="on" style="background:var(--soft);box-shadow:none">Pay</span><span>Request</span></span></div>
+  <div style="text-align:center;margin-top:8px;font-size:15px;font-weight:500;color:#8A8A8F">Chai Point · from HDFC UPI ⌄</div>
+  <div style="position:relative;text-align:center;margin-top:40px;font-size:72px;font-weight:700;letter-spacing:-2.5px;color:#3A3A3E;line-height:1">₹180<span style="position:absolute;right:24px;top:14px;width:46px;height:46px;border-radius:50%;background:#FCF147;color:#111;display:grid;place-items:center"><svg class="ic" style="width:22px;height:22px" viewBox="0 0 24 24"><path d="M4 8h13v5a6 6 0 0 1-6 6H10a6 6 0 0 1-6-6ZM17 9h2a2 2 0 0 1 0 6h-2M8 2v3M12 2v3"/></svg></span></div>
+  <div style="text-align:center;margin-top:12px;font-size:15px;color:#A0A0A5">Left <span style="color:#6B6B70;font-weight:600;border-bottom:1.5px dotted #B5B5BA">₹48,215.40</span></div>
+  <div style="display:flex;gap:7px;justify-content:center;flex-wrap:wrap;margin:22px 18px 0"><span class="chip"><i style="background:var(--m)"></i>Necessity</span><span class="chip"><i style="background:var(--y)"></i>Convenience</span><span class="chip on"><i style="background:#FF6B57"></i>Impulsive</span><span class="chip">＋ Split</span></div>
+  <div style="margin:16px 18px 0;height:52px;border-radius:26px;background:#111113;color:#fff;display:flex;align-items:center;gap:10px;padding:0 8px 0 8px;font-size:14.5px"><span style="width:38px;height:38px;border-radius:50%;background:#FCF147;color:#111;display:grid;place-items:center;font-weight:800">5</span><span style="flex:1"><b>Pause.</b> <span style="opacity:.7">3rd impulsive spend this week</span></span></div>
+  <div style="text-align:center;margin:16px 0 12px;font-size:16px;color:#C2C2C7;font-weight:500">Swipe right to pay  →</div>
+  <div class="ops"><span>+</span><span>−</span><span>×</span><span>÷</span></div>
+  <div class="key"><div>1</div><div>2</div><div>3</div><div>4</div><div>5</div><div>6</div><div>7</div><div>8</div><div>9</div><div>.</div><div>0</div><div><svg class="ic" style="width:26px;height:26px" viewBox="0 0 24 24"><path d="M21 4H8l-7 8 7 8h13a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2ZM18 9l-6 6M12 9l6 6"/></svg></div></div>
+ </div></section>
+<section class="scr" data-s="summary" style=""><div class="sb"><span>9:41</span><span class="r"><svg width="18" height="12" viewBox="0 0 18 12"><rect x="0" y="8" width="3" height="4" rx="1" fill="currentColor"/><rect x="5" y="5.5" width="3" height="6.5" rx="1" fill="currentColor"/><rect x="10" y="3" width="3" height="9" rx="1" fill="currentColor"/><rect x="15" y="0" width="3" height="12" rx="1" fill="currentColor"/></svg><svg width="16" height="12" viewBox="0 0 16 12"><path d="M8 11.5 5.6 9a3.4 3.4 0 0 1 4.8 0Z M2.8 6.3a7.4 7.4 0 0 1 10.4 0l-1.5 1.5a5.3 5.3 0 0 0-7.4 0Z M0 3.5a11.3 11.3 0 0 1 16 0L14.5 5A9.2 9.2 0 0 0 1.5 5Z" fill="currentColor"/></svg><svg width="27" height="13" viewBox="0 0 27 13"><rect x=".5" y=".5" width="23" height="12" rx="3.5" fill="none" stroke="currentColor" opacity=".4"/><rect x="2" y="2" width="20" height="9" rx="2.2" fill="currentColor"/><path d="M25 4.5v4a2 2 0 0 0 0-4Z" fill="currentColor" opacity=".4"/></svg></span></div><div class="isl"></div>
+<div class="top" style="padding-top:16px"><span class="back"><svg class="ic" style="width:21px;height:21px" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></span><span style="font-size:20px;font-weight:600">Worth it?</span><span class="dk">5 of 5</span></div>
+<div style="padding:34px 24px 0"><div class="lbl" style="font-size:16px">This week, next time you'd skip</div><div class="big" style="margin-top:10px">₹1,120<small>.00</small></div><div style="font-size:15.5px;color:#8E8E93;margin-top:12px;line-height:1.45">2 of 5 weren't worth it. Both were<br>late-night food orders.</div></div>
+<div style="display:flex;flex-direction:column;gap:8px;margin:28px 16px 0">
+<div style="display:flex;align-items:center;gap:12px;height:58px;border-radius:22px;background:#2A2A2C;color:#6B6B6F;text-decoration:line-through;padding:0 18px;box-shadow:inset 5px 0 0 #5A5A5F;font-size:16.5px;font-weight:600"><span style="flex:1">Zomato · Sat</span><span>₹480</span></div><div style="display:flex;align-items:center;gap:12px;height:58px;border-radius:22px;background:#2A2A2C;color:#6B6B6F;text-decoration:line-through;padding:0 18px;box-shadow:inset 5px 0 0 #5A5A5F;font-size:16.5px;font-weight:600"><span style="flex:1">Swiggy · Thu</span><span>₹640</span></div><div style="display:flex;align-items:center;gap:12px;height:58px;border-radius:22px;background:#2A2A2C;color:#fff;padding:0 18px;box-shadow:inset 5px 0 0 #FCF147;font-size:16.5px;font-weight:600"><span style="flex:1">Rapido · Fri</span><span>₹96</span></div><div style="display:flex;align-items:center;gap:12px;height:58px;border-radius:22px;background:#2A2A2C;color:#fff;padding:0 18px;box-shadow:inset 5px 0 0 #FCF147;font-size:16.5px;font-weight:600"><span style="flex:1">Airtel bill</span><span>₹499</span></div><div style="display:flex;align-items:center;gap:12px;height:58px;border-radius:22px;background:#2A2A2C;color:#8E8E93;padding:0 18px;font-size:16.5px;font-weight:600"><span style="flex:1">Myntra · Wed</span><span>₹620</span></div>
+</div>
+<div style="display:flex;gap:8px;margin:12px 24px 0;font-size:13.5px;color:#8E8E93"><span>■ <span style="color:#FCF147">Worth it</span></span><span>■ Not worth it</span><span>■ Neutral</span></div>
+<div style="position:absolute;left:16px;right:16px;bottom:40px;display:flex;gap:8px"><div class="pill w" style="flex:1;height:58px;border-radius:29px;justify-content:center;padding:0;font-size:16.5px">Set late-night food limit</div><div class="pill" style="height:58px;border-radius:29px;font-size:16.5px">Done</div></div>
+</section>
+<section class="scr" data-s="detail" style=""><div class="sb"><span>9:41</span><span class="r"><svg width="18" height="12" viewBox="0 0 18 12"><rect x="0" y="8" width="3" height="4" rx="1" fill="currentColor"/><rect x="5" y="5.5" width="3" height="6.5" rx="1" fill="currentColor"/><rect x="10" y="3" width="3" height="9" rx="1" fill="currentColor"/><rect x="15" y="0" width="3" height="12" rx="1" fill="currentColor"/></svg><svg width="16" height="12" viewBox="0 0 16 12"><path d="M8 11.5 5.6 9a3.4 3.4 0 0 1 4.8 0Z M2.8 6.3a7.4 7.4 0 0 1 10.4 0l-1.5 1.5a5.3 5.3 0 0 0-7.4 0Z M0 3.5a11.3 11.3 0 0 1 16 0L14.5 5A9.2 9.2 0 0 0 1.5 5Z" fill="currentColor"/></svg><svg width="27" height="13" viewBox="0 0 27 13"><rect x=".5" y=".5" width="23" height="12" rx="3.5" fill="none" stroke="currentColor" opacity=".4"/><rect x="2" y="2" width="20" height="9" rx="2.2" fill="currentColor"/><path d="M25 4.5v4a2 2 0 0 0 0-4Z" fill="currentColor" opacity=".4"/></svg></span></div><div class="isl"></div>
+<div class="top" style="padding-top:16px"><span class="back"><svg class="ic" style="width:21px;height:21px" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></span><span style="font-size:20px;font-weight:600">Transaction</span><span class="back"><svg class="ic" style="width:21px;height:21px" viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.2"/><circle cx="12" cy="12" r="1.2"/><circle cx="19" cy="12" r="1.2"/></svg></span></div>
+<div style="text-align:center;margin-top:20px"><span style="width:64px;height:64px;border-radius:50%;background:#FCF147;color:#111;display:inline-grid;place-items:center"><svg class="ic" style="width:28px;height:28px" viewBox="0 0 24 24"><path d="M3 11h18a9 9 0 0 1-18 0ZM8 7c0-2 2-2 2-4M12 7c0-2 2-2 2-4"/></svg></span>
+<div style="font-size:18px;font-weight:600;margin-top:12px">Swiggy</div>
+<div class="big" style="margin-top:10px;font-size:50px">−₹640<small>.00</small></div>
+<div style="font-size:14.5px;color:#8E8E93;margin-top:10px">Sat 13 Dec · 9:42 pm · from SMS</div>
+<div class="pills" style="justify-content:center;margin-top:18px"><div class="pill w"><span class="dot"><svg class="ic" style="width:16px;height:16px" viewBox="0 0 24 24"><path d="M16 3h5v5M8 3H3v5M21 3l-7 7M3 3l7 7M12 14v7"/></svg></span>Split</div><div class="pill"><svg class="ic" style="width:16px;height:16px" viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16Z"/></svg>Edit</div><div class="pill"><svg class="ic" style="width:16px;height:16px" viewBox="0 0 24 24"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg></div></div></div>
+<div class="sheet" style="top:430px;padding:6px 20px 0"><div class="handle"></div>
+<div style="display:flex;align-items:center;gap:14px;padding:11px 0"><span class="cbtn" style="width:40px;height:40px;color:#3A3A3E"><svg class="ic" style="width:18px;height:18px" viewBox="0 0 24 24"><rect x="2" y="6" width="17" height="12" rx="2.5"/><path d="M5 3.5h14a3 3 0 0 1 3 3V15"/></svg></span><span style="flex:1;font-size:16px;color:#8A8A8F">Account</span><span style="font-size:16px;font-weight:600;color:#2A2A2E;display:flex;align-items:center;gap:7px">HDFC UPI ••7642</span></div><div style="display:flex;align-items:center;gap:14px;padding:11px 0"><span class="cbtn" style="width:40px;height:40px;color:#3A3A3E"><svg class="ic" style="width:18px;height:18px" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/></svg></span><span style="flex:1;font-size:16px;color:#8A8A8F">Category</span><span style="font-size:16px;font-weight:600;color:#2A2A2E;display:flex;align-items:center;gap:7px">Food</span></div><div style="display:flex;align-items:center;gap:14px;padding:11px 0"><span class="cbtn" style="width:40px;height:40px;color:#3A3A3E"><svg class="ic" style="width:18px;height:18px" viewBox="0 0 24 24"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10Z"/></svg></span><span style="flex:1;font-size:16px;color:#8A8A8F">Intent</span><span style="font-size:16px;font-weight:600;color:#2A2A2E;display:flex;align-items:center;gap:7px"><i style=width:8px;height:8px;border-radius:50%;background:#FCF147></i>Convenience</span></div><div style="display:flex;align-items:center;gap:14px;padding:11px 0"><span class="cbtn" style="width:40px;height:40px;color:#3A3A3E"><svg class="ic" style="width:18px;height:18px" viewBox="0 0 24 24"><path d="M5 12.5 10 17 19 7"/></svg></span><span style="flex:1;font-size:16px;color:#8A8A8F">Worth it?</span><span style="font-size:16px;font-weight:600;color:#2A2A2E;display:flex;align-items:center;gap:7px">Not rated ›</span></div>
+<div style="margin-top:8px;border-radius:20px;background:#F7F7F8;padding:14px 16px;font-size:13.5px;line-height:1.5;color:#6B6B70"><div style="display:flex;align-items:center;gap:7px;font-weight:600;color:#3A3A3E;margin-bottom:6px"><svg class="ic" style="width:15px;height:15px" viewBox="0 0 24 24"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>Original SMS</div>Rs 640.00 debited from A/c XX7642 to SWIGGY on 13-12-26. UPI Ref 452118. Not you? Call 1800…</div>
+</div></section>
+<section class="scr" data-s="goals" style=""><div class="sb"><span>9:41</span><span class="r"><svg width="18" height="12" viewBox="0 0 18 12"><rect x="0" y="8" width="3" height="4" rx="1" fill="currentColor"/><rect x="5" y="5.5" width="3" height="6.5" rx="1" fill="currentColor"/><rect x="10" y="3" width="3" height="9" rx="1" fill="currentColor"/><rect x="15" y="0" width="3" height="12" rx="1" fill="currentColor"/></svg><svg width="16" height="12" viewBox="0 0 16 12"><path d="M8 11.5 5.6 9a3.4 3.4 0 0 1 4.8 0Z M2.8 6.3a7.4 7.4 0 0 1 10.4 0l-1.5 1.5a5.3 5.3 0 0 0-7.4 0Z M0 3.5a11.3 11.3 0 0 1 16 0L14.5 5A9.2 9.2 0 0 0 1.5 5Z" fill="currentColor"/></svg><svg width="27" height="13" viewBox="0 0 27 13"><rect x=".5" y=".5" width="23" height="12" rx="3.5" fill="none" stroke="currentColor" opacity=".4"/><rect x="2" y="2" width="20" height="9" rx="2.2" fill="currentColor"/><path d="M25 4.5v4a2 2 0 0 0 0-4Z" fill="currentColor" opacity=".4"/></svg></span></div><div class="isl"></div>
+<div class="top" style="padding-top:16px;margin-bottom:20px"><span class="title">Wallet</span><span class="addp">New goal</span></div>
+<div class="seg" style="margin:0 24px 14px;background:var(--card)"><span style="color:#8E8E93">Accounts</span><span class="on" style="background:#EDEDED">Goals</span><span style="color:#8E8E93">Bills</span></div>
+<div style="padding:0 24px 18px;font-size:15px;color:#8E8E93">Set aside <b style="color:#fff;font-size:17px">₹46,500</b> across 3 goals</div>
+<div style="position:relative;margin:0 16px 22px;height:176px"><div style="position:absolute;left:18px;right:18px;bottom:-18px;height:40px;border-radius:30px;background:#FCF147;filter:blur(24px);opacity:.35"></div>
+<div style="position:absolute;inset:0;border-radius:28px;background:#FCF147;color:#111;overflow:hidden"><i style="position:absolute;width:360px;height:360px;border-radius:50%;right:-190px;top:-40px;background:rgba(255,255,255,.18)"></i><i style="position:absolute;width:200px;height:200px;border-radius:50%;right:-70px;top:40px;background:rgba(255,255,255,.14)"></i>
+<div style="position:relative;padding:18px 20px"><div style="display:flex;justify-content:space-between;font-size:16.5px;font-weight:600"><span>IPO reserve</span><span style="opacity:.6;font-weight:500">by 10 Jan</span></div><div style="font-size:14px;opacity:.6;margin-top:2px">Zerodha ASBA</div>
+<div style="font-size:30px;font-weight:700;letter-spacing:-.8px;margin-top:14px">₹18,000<span style="font-size:16px;opacity:.5;font-weight:600"> of ₹25,000</span></div>
+<div style="height:8px;border-radius:4px;background:rgba(0,0,0,.14);margin-top:14px"><div style="width:72%;height:100%;border-radius:4px;background:#111"></div></div></div>
+<span style="position:absolute;right:16px;top:58px;width:44px;height:44px;border-radius:50%;background:#111;color:#FCF147;display:grid;place-items:center"><svg class="ic" style="width:20px;height:20px" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></span></div></div><div style="position:relative;margin:0 16px 22px;height:176px"><div style="position:absolute;left:18px;right:18px;bottom:-18px;height:40px;border-radius:30px;background:#37FFC4;filter:blur(24px);opacity:.35"></div>
+<div style="position:absolute;inset:0;border-radius:28px;background:#37FFC4;color:#0B3B2E;overflow:hidden"><i style="position:absolute;width:360px;height:360px;border-radius:50%;right:-190px;top:-40px;background:rgba(255,255,255,.18)"></i><i style="position:absolute;width:200px;height:200px;border-radius:50%;right:-70px;top:40px;background:rgba(255,255,255,.14)"></i>
+<div style="position:relative;padding:18px 20px"><div style="display:flex;justify-content:space-between;font-size:16.5px;font-weight:600"><span>MacBook Air</span><span style="opacity:.6;font-weight:500">by Jun</span></div><div style="font-size:14px;opacity:.6;margin-top:2px">Planned buy · HDFC</div>
+<div style="font-size:30px;font-weight:700;letter-spacing:-.8px;margin-top:14px">₹22,500<span style="font-size:16px;opacity:.5;font-weight:600"> of ₹1,20,000</span></div>
+<div style="height:8px;border-radius:4px;background:rgba(0,0,0,.14);margin-top:14px"><div style="width:19%;height:100%;border-radius:4px;background:#0B3B2E"></div></div></div>
+<span style="position:absolute;right:16px;top:58px;width:44px;height:44px;border-radius:50%;background:#0B3B2E;color:#37FFC4;display:grid;place-items:center"><svg class="ic" style="width:20px;height:20px" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></span></div></div>
+<div style="position:relative;margin:0 16px 22px;height:176px"><div style="position:absolute;left:18px;right:18px;bottom:-18px;height:40px;border-radius:30px;background:#26ABF0;filter:blur(24px);opacity:.35"></div>
+<div style="position:absolute;inset:0;border-radius:28px;background:#26ABF0;color:#fff;overflow:hidden"><i style="position:absolute;width:360px;height:360px;border-radius:50%;right:-190px;top:-40px;background:rgba(255,255,255,.18)"></i><i style="position:absolute;width:200px;height:200px;border-radius:50%;right:-70px;top:40px;background:rgba(255,255,255,.14)"></i>
+<div style="position:relative;padding:18px 20px"><div style="display:flex;justify-content:space-between;font-size:16.5px;font-weight:600"><span>Emergency fund</span><span style="opacity:.6;font-weight:500">monthly</span></div><div style="font-size:14px;opacity:.6;margin-top:2px">SBI RD</div>
+<div style="font-size:30px;font-weight:700;letter-spacing:-.8px;margin-top:14px">₹6,000<span style="font-size:16px;opacity:.5;font-weight:600"> of ₹60,000</span></div>
+<div style="height:8px;border-radius:4px;background:rgba(0,0,0,.14);margin-top:14px"><div style="width:10%;height:100%;border-radius:4px;background:#fff"></div></div></div>
+<span style="position:absolute;right:16px;top:58px;width:44px;height:44px;border-radius:50%;background:#fff;color:#26ABF0;display:grid;place-items:center"><svg class="ic" style="width:20px;height:20px" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></span></div></div>
+<div class="nav"><i><svg class="ic" viewBox="0 0 24 24"><circle cx="9" cy="7" r="3.2" fill="currentColor"/><path d="M3 20c0-3.5 2.7-6 6-6s6 2.5 6 6Z" fill="currentColor"/><circle cx="17" cy="8" r="2.6" fill="currentColor"/><path d="M16 14c3 0 5 2.2 5 5h-4" fill="currentColor"/></svg></i><i><svg class="ic" viewBox="0 0 24 24"><path d="M3 10.5 12 3l9 7.5V21h-6v-6H9v6H3z" fill="currentColor"/></svg></i><i><svg class="ic" viewBox="0 0 24 24"><path d="M12 3v9h9A9 9 0 1 1 12 3Z" fill="currentColor"/><path d="M15 2.5A7 7 0 0 1 21.5 9H15Z" fill="currentColor"/></svg></i><i class="on"><svg class="ic" viewBox="0 0 24 24"><rect x="2" y="6" width="17" height="12" rx="2.5" fill="currentColor"/><path d="M5 3.5h14a3 3 0 0 1 3 3V15"/></svg></i></div></section>
+<section class="scr" data-s="bills" style=""><div class="sb"><span>9:41</span><span class="r"><svg width="18" height="12" viewBox="0 0 18 12"><rect x="0" y="8" width="3" height="4" rx="1" fill="currentColor"/><rect x="5" y="5.5" width="3" height="6.5" rx="1" fill="currentColor"/><rect x="10" y="3" width="3" height="9" rx="1" fill="currentColor"/><rect x="15" y="0" width="3" height="12" rx="1" fill="currentColor"/></svg><svg width="16" height="12" viewBox="0 0 16 12"><path d="M8 11.5 5.6 9a3.4 3.4 0 0 1 4.8 0Z M2.8 6.3a7.4 7.4 0 0 1 10.4 0l-1.5 1.5a5.3 5.3 0 0 0-7.4 0Z M0 3.5a11.3 11.3 0 0 1 16 0L14.5 5A9.2 9.2 0 0 0 1.5 5Z" fill="currentColor"/></svg><svg width="27" height="13" viewBox="0 0 27 13"><rect x=".5" y=".5" width="23" height="12" rx="3.5" fill="none" stroke="currentColor" opacity=".4"/><rect x="2" y="2" width="20" height="9" rx="2.2" fill="currentColor"/><path d="M25 4.5v4a2 2 0 0 0 0-4Z" fill="currentColor" opacity=".4"/></svg></span></div><div class="isl"></div>
+<div class="top" style="padding-top:16px;margin-bottom:20px"><span class="title">Wallet</span><span class="addp">Add bill</span></div>
+<div class="seg" style="margin:0 24px 0;background:var(--card)"><span style="color:#8E8E93">Accounts</span><span style="color:#8E8E93">Goals</span><span class="on" style="background:#EDEDED">Bills</span></div>
+<div style="padding:24px 24px 0"><div class="lbl">Due in next 7 days</div><div class="big" style="margin-top:8px;font-size:46px">₹13,198<small>.00</small></div><div style="font-size:15px;color:#8E8E93;margin-top:10px">4 bills · ₹1,450 a month in subscriptions</div></div>
+<div class="sheet" style="top:330px"><div class="handle"></div>
+<div class="grp"><span>This week</span><span>Auto-logs when paid</span></div>
+<div style="display:flex;align-items:center;gap:14px;padding:10px 20px;"><div style="width:52px;height:56px;border-radius:16px;background:#111113;color:#fff;text-align:center;padding-top:7px"><div style="font-size:12px;opacity:.7">Mon</div><div style="font-size:20px;font-weight:700;line-height:1.1">15</div></div><div class="rt"><b>Airtel postpaid</b><span>Monthly · HDFC UPI</span></div><div style="text-align:right"><div class="amt">₹499</div><div style="margin-top:6px"><span class="chip" style="background:#111113;color:#fff">Paid</span></div></div></div><div style="display:flex;align-items:center;gap:14px;padding:10px 20px;"><div style="width:52px;height:56px;border-radius:16px;background:#111113;color:#fff;text-align:center;padding-top:7px"><div style="font-size:12px;opacity:.7">Wed</div><div style="font-size:20px;font-weight:700;line-height:1.1">17</div></div><div class="rt"><b>Netflix</b><span>Monthly · ICICI card</span></div><div style="text-align:right"><div class="amt">₹199</div><div style="margin-top:6px"><span class="chip" style="background:#111113;color:#fff">Paid</span></div></div></div><div style="display:flex;align-items:center;gap:14px;padding:10px 20px;"><div style="width:52px;height:56px;border-radius:16px;background:#111113;color:#fff;text-align:center;padding-top:7px"><div style="font-size:12px;opacity:.7">Jan</div><div style="font-size:20px;font-weight:700;line-height:1.1">1</div></div><div class="rt"><b>Room rent</b><span>Monthly · SBI</span></div><div style="text-align:right"><div class="amt">₹12,000</div><div style="margin-top:6px"><span class="chip" style="background:#111113;color:#fff">Paid</span></div></div></div><div style="display:flex;align-items:center;gap:14px;padding:10px 20px;"><div style="width:52px;height:56px;border-radius:16px;background:#F1F1F3;color:#3A3A3E;text-align:center;padding-top:7px"><div style="font-size:12px;opacity:.7">Dec</div><div style="font-size:20px;font-weight:700;line-height:1.1">10</div></div><div class="rt"><b>Electricity</b><span>Monthly · paid 10 Dec</span></div><div style="text-align:right"><div class="amt">₹1,140</div><div style="margin-top:6px"><span class="chip" style="background:#F1F1F3;color:#8A8A8F"><svg class="ic" style="width:14px;height:14px" viewBox="0 0 24 24"><path d="M5 12.5 10 17 19 7"/></svg>Done</span></div></div></div><div style="display:flex;align-items:center;gap:14px;padding:10px 20px;opacity:.45;"><div style="width:52px;height:56px;border-radius:16px;background:#F1F1F3;color:#3A3A3E;text-align:center;padding-top:7px"><div style="font-size:12px;opacity:.7">Dec</div><div style="font-size:20px;font-weight:700;line-height:1.1">20</div></div><div class="rt"><b>Gym</b><span>Paused till Jan</span></div><div style="text-align:right"><div class="amt">₹1,500</div><div style="margin-top:6px"><span class="chip"><svg class="ic" style="width:14px;height:14px" viewBox="0 0 24 24"><path d="M8 5v14M16 5v14"/></svg>Paused</span></div></div></div>
+</div><div class="nav"><i><svg class="ic" viewBox="0 0 24 24"><circle cx="9" cy="7" r="3.2" fill="currentColor"/><path d="M3 20c0-3.5 2.7-6 6-6s6 2.5 6 6Z" fill="currentColor"/><circle cx="17" cy="8" r="2.6" fill="currentColor"/><path d="M16 14c3 0 5 2.2 5 5h-4" fill="currentColor"/></svg></i><i><svg class="ic" viewBox="0 0 24 24"><path d="M3 10.5 12 3l9 7.5V21h-6v-6H9v6H3z" fill="currentColor"/></svg></i><i><svg class="ic" viewBox="0 0 24 24"><path d="M12 3v9h9A9 9 0 1 1 12 3Z" fill="currentColor"/><path d="M15 2.5A7 7 0 0 1 21.5 9H15Z" fill="currentColor"/></svg></i><i class="on"><svg class="ic" viewBox="0 0 24 24"><rect x="2" y="6" width="17" height="12" rx="2.5" fill="currentColor"/><path d="M5 3.5h14a3 3 0 0 1 3 3V15"/></svg></i></div></section>
+<section class="scr" data-s="budgets" style=""><div class="sb"><span>9:41</span><span class="r"><svg width="18" height="12" viewBox="0 0 18 12"><rect x="0" y="8" width="3" height="4" rx="1" fill="currentColor"/><rect x="5" y="5.5" width="3" height="6.5" rx="1" fill="currentColor"/><rect x="10" y="3" width="3" height="9" rx="1" fill="currentColor"/><rect x="15" y="0" width="3" height="12" rx="1" fill="currentColor"/></svg><svg width="16" height="12" viewBox="0 0 16 12"><path d="M8 11.5 5.6 9a3.4 3.4 0 0 1 4.8 0Z M2.8 6.3a7.4 7.4 0 0 1 10.4 0l-1.5 1.5a5.3 5.3 0 0 0-7.4 0Z M0 3.5a11.3 11.3 0 0 1 16 0L14.5 5A9.2 9.2 0 0 0 1.5 5Z" fill="currentColor"/></svg><svg width="27" height="13" viewBox="0 0 27 13"><rect x=".5" y=".5" width="23" height="12" rx="3.5" fill="none" stroke="currentColor" opacity=".4"/><rect x="2" y="2" width="20" height="9" rx="2.2" fill="currentColor"/><path d="M25 4.5v4a2 2 0 0 0 0-4Z" fill="currentColor" opacity=".4"/></svg></span></div><div class="isl"></div>
+<div class="top" style="padding-top:16px"><span class="back"><svg class="ic" style="width:21px;height:21px" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></span><span style="font-size:20px;font-weight:600">Budgets</span><span class="addp">Add</span></div>
+<div style="margin:22px 16px 0;position:relative;height:178px"><div style="position:absolute;left:18px;right:18px;bottom:-18px;height:40px;border-radius:30px;background:#FCF147;filter:blur(24px);opacity:.35"></div>
+<div style="position:absolute;inset:0;border-radius:28px;background:#FCF147;color:#111;overflow:hidden"><i style="position:absolute;width:360px;height:360px;border-radius:50%;right:-190px;top:-40px;background:rgba(255,255,255,.18)"></i><i style="position:absolute;width:200px;height:200px;border-radius:50%;right:-70px;top:40px;background:rgba(255,255,255,.14)"></i><div style="position:relative;padding:18px 20px"><div style="display:flex;justify-content:space-between;font-size:16px;font-weight:600"><span>Safe to spend today</span><span style="opacity:.55">18 days left</span></div><div style="font-size:52px;font-weight:700;letter-spacing:-2px;margin-top:10px">₹2,678</div><div style="font-size:14.5px;opacity:.6;margin-top:4px">₹48,215 left of ₹80,000 overall</div></div></div></div>
+<div class="sheet" style="top:356px"><div class="handle"></div>
+<div style="padding:12px 20px"><div style="display:flex;justify-content:space-between;align-items:baseline"><span style="font-size:17px;font-weight:600;color:#2A2A2E">Food</span><span style="font-size:15px;color:#8A8A8F"><b style="color:#2A2A2E">₹12,400</b> / ₹12,000</span></div><div style="height:10px;border-radius:5px;background:#F1F1F3;margin-top:10px;overflow:hidden"><div style="width:100%;height:100%;border-radius:5px;background:#E5484D"></div></div><div style="font-size:13.5px;color:#E5484D;margin-top:7px">Over by ₹400 · warned at 80%</div></div><div style="padding:12px 20px"><div style="display:flex;justify-content:space-between;align-items:baseline"><span style="font-size:17px;font-weight:600;color:#2A2A2E">Shopping</span><span style="font-size:15px;color:#8A8A8F"><b style="color:#2A2A2E">₹8,900</b> / ₹10,000</span></div><div style="height:10px;border-radius:5px;background:#F1F1F3;margin-top:10px;overflow:hidden"><div style="width:89%;height:100%;border-radius:5px;background:#111113"></div></div><div style="font-size:13.5px;color:#A0A0A5;margin-top:7px">₹1,100 left · ₹61/day</div></div><div style="padding:12px 20px"><div style="display:flex;justify-content:space-between;align-items:baseline"><span style="font-size:17px;font-weight:600;color:#2A2A2E">Travel</span><span style="font-size:15px;color:#8A8A8F"><b style="color:#2A2A2E">₹6,200</b> / ₹9,000</span></div><div style="height:10px;border-radius:5px;background:#F1F1F3;margin-top:10px;overflow:hidden"><div style="width:69%;height:100%;border-radius:5px;background:#111113"></div></div><div style="font-size:13.5px;color:#A0A0A5;margin-top:7px">₹2,800 left</div></div><div style="padding:12px 20px"><div style="display:flex;justify-content:space-between;align-items:baseline"><span style="font-size:17px;font-weight:600;color:#2A2A2E">Bills</span><span style="font-size:15px;color:#8A8A8F"><b style="color:#2A2A2E">₹4,340</b> / ₹6,000</span></div><div style="height:10px;border-radius:5px;background:#F1F1F3;margin-top:10px;overflow:hidden"><div style="width:72%;height:100%;border-radius:5px;background:#111113"></div></div><div style="font-size:13.5px;color:#A0A0A5;margin-top:7px">₹1,660 left</div></div>
+</div></section>
+<section class="scr" data-s="split" style=""><div class="sb"><span>9:41</span><span class="r"><svg width="18" height="12" viewBox="0 0 18 12"><rect x="0" y="8" width="3" height="4" rx="1" fill="currentColor"/><rect x="5" y="5.5" width="3" height="6.5" rx="1" fill="currentColor"/><rect x="10" y="3" width="3" height="9" rx="1" fill="currentColor"/><rect x="15" y="0" width="3" height="12" rx="1" fill="currentColor"/></svg><svg width="16" height="12" viewBox="0 0 16 12"><path d="M8 11.5 5.6 9a3.4 3.4 0 0 1 4.8 0Z M2.8 6.3a7.4 7.4 0 0 1 10.4 0l-1.5 1.5a5.3 5.3 0 0 0-7.4 0Z M0 3.5a11.3 11.3 0 0 1 16 0L14.5 5A9.2 9.2 0 0 0 1.5 5Z" fill="currentColor"/></svg><svg width="27" height="13" viewBox="0 0 27 13"><rect x=".5" y=".5" width="23" height="12" rx="3.5" fill="none" stroke="currentColor" opacity=".4"/><rect x="2" y="2" width="20" height="9" rx="2.2" fill="currentColor"/><path d="M25 4.5v4a2 2 0 0 0 0-4Z" fill="currentColor" opacity=".4"/></svg></span></div><div class="isl"></div>
+<div style="position:absolute;left:22px;right:22px;top:58px;height:40px;border-radius:30px 30px 0 0;background:#2A2A2C"></div>
+<div class="sheet" style="top:72px;left:0;right:0;border-radius:36px 36px 52px 52px">
+<i class="ck" style="display:none"></i><div class="handle"></div>
+<div style="text-align:center;margin-top:12px"><span class="seg" style="background:transparent"><span class="on" style="background:var(--soft);box-shadow:none">They owe me</span><span>I owe</span></span></div>
+<div style="text-align:center;margin-top:8px;font-size:15px;font-weight:500;color:#8A8A8F">Goa trip · total ₹9,600 ⌄</div>
+<div style="text-align:center;margin-top:30px;font-size:66px;font-weight:700;letter-spacing:-2.4px;color:#3A3A3E;line-height:1">₹2,400</div>
+<div style="text-align:center;margin-top:10px;font-size:15px;color:#A0A0A5">each from 3 people · you paid</div>
+<div style="display:flex;justify-content:center;gap:8px;margin-top:22px"><div style="text-align:center;width:62px"><div style="width:56px;height:56px;margin:0 auto;border-radius:50%;box-shadow:0 0 0 3px #111113;" data-av="2"></div><div style="font-size:13px;font-weight:600;margin-top:7px;color:#111">Kiran</div></div><div style="text-align:center;width:62px"><div style="width:56px;height:56px;margin:0 auto;border-radius:50%;box-shadow:0 0 0 3px #111113;" data-av="3"></div><div style="font-size:13px;font-weight:600;margin-top:7px;color:#111">Ravi</div></div><div style="text-align:center;width:62px"><div style="width:56px;height:56px;margin:0 auto;border-radius:50%;box-shadow:0 0 0 3px #111113;" data-av="4"></div><div style="font-size:13px;font-weight:600;margin-top:7px;color:#111">Sai</div></div><div style="text-align:center;width:62px"><div style="width:56px;height:56px;margin:0 auto;border-radius:50%;opacity:.5;" data-av="5"></div><div style="font-size:13px;font-weight:600;margin-top:7px;color:#A0A0A5">Meghana</div></div><div style="text-align:center;width:62px"><div style="width:56px;height:56px;margin:0 auto;border-radius:50%;border:2px dashed #C9C9CE;display:grid;place-items:center;color:#8A8A8F"><svg class="ic" style="width:20px;height:20px" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></div><div style="font-size:13px;color:#A0A0A5;margin-top:7px">Add</div></div></div>
+<div style="text-align:center;margin-top:22px"><span class="seg"><span class="on">Equal</span><span>Custom</span><span>50%</span></span></div>
+<div style="margin:22px 18px 0;border-radius:22px;background:#F7F7F8"><div style="display:flex;justify-content:space-between;padding:13px 18px;font-size:15.5px;"><span style="color:#55555A">Due date</span><span style="font-weight:600;color:#2A2A2E">Fri 20 Dec</span></div><div style="display:flex;justify-content:space-between;padding:13px 18px;font-size:15.5px;border-top:1px solid #EEE;"><span style="color:#55555A">Remind on WhatsApp</span><span style="font-weight:600;color:#2A2A2E">Every 3 days</span></div><div style="display:flex;justify-content:space-between;padding:13px 18px;font-size:15.5px;border-top:1px solid #EEE;"><span style="color:#55555A">Log my share (₹2,400)</span><span style="font-weight:600;color:#2A2A2E">HDFC UPI</span></div></div>
+<div style="position:absolute;left:14px;right:14px;bottom:30px;height:62px;border-radius:31px;background:#111113;display:flex;align-items:center;padding:0 7px;color:#fff"><span style="width:50px;height:50px;border-radius:50%;background:#FCF147;color:#111;display:grid;place-items:center"><svg class="ic" style="width:22px;height:22px" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span><span style="flex:1;text-align:center;font-weight:600;font-size:16.5px;margin-right:50px">Swipe to save split</span></div>
+</div></section>
+
+<div class="perm" id="perm"><div class="pbox"><div class="pic"><svg viewBox="0 0 24 24" style="width:26px;height:26px;fill:none;stroke:#111;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg></div><div class="pt">Allow <b>Intent</b> to send and view SMS messages?</div><div class="ps">Only bank and UPI alerts are read, on this phone. Nothing is uploaded.</div><button id="pAllow">Allow</button><button id="pDeny" class="ghost">Don’t allow</button></div></div>
+<div class="reveal" id="reveal"></div>
+<div class="toast" id="toast"><span id="toastTxt">Deleted</span><button id="toastBtn">Undo</button></div>
+</div></div>
+<script>
+
+// avatars: black-line illustrated faces
+const hair=[
+ 'M14 22c0-8 6-12 12-12s12 4 12 12c-3-4-7-5-12-5s-9 1-12 5Z',
+ 'M13 25c0-10 6-15 13-15s13 5 13 15c-2-3-3-7-5-8-2 2-8 3-14 2-3 1-5 3-7 6Z',
+ 'M12 28c0-12 6-18 14-18s14 6 14 18v8c-2 0-3-2-3-6V24c-4 1-10 0-14-4-3 3-6 5-8 6v4c0 4-1 6-3 6Z',
+ 'M15 21c1-7 6-10 11-10s10 3 11 10c-3-2-8-3-11-3s-8 1-11 3Z',
+ 'M14 24c0-9 5-14 12-14 4 0 7 1 9 4 2 1 4 4 4 10-4-1-6-4-7-6-4 3-11 4-18 6Z',
+ 'M13 26c-1-10 5-16 13-16s14 6 13 16c-2-5-4-7-6-7-5 0-6 3-14 3-2 0-4 1-6 4Z'];
+const bgs=['#F3EBDD','#EADFCB','#F6E3D3','#E7E9E4','#F2E6DA','#EDE3EF'];
+const skin=['#F6D5B8','#E9B993','#F3C9A7','#C98F66','#F0CBAA','#DDA780'];
+function avatar(i,size){const s=size||46;return `<svg viewBox="0 0 52 52" width="${s}" height="${s}"><circle cx="26" cy="26" r="26" fill="${bgs[i%6]}"/><path d="M12 52c1-9 7-13 14-13s13 4 14 13Z" fill="#111"/><rect x="22" y="31" width="8" height="9" rx="3" fill="${skin[i%6]}" stroke="#111" stroke-width="1.4"/><ellipse cx="26" cy="25" rx="11" ry="12.5" fill="${skin[i%6]}" stroke="#111" stroke-width="1.5"/><path d="${hair[i%6]}" fill="#111"/><circle cx="22" cy="26" r="1.3" fill="#111"/><circle cx="30" cy="26" r="1.3" fill="#111"/><path d="M23 31.5c1.8 1.4 4.2 1.4 6 0" stroke="#111" stroke-width="1.4" fill="none" stroke-linecap="round"/></svg>`}
+
+// donut
+(function(){const d=document.getElementById('donut');const segs=[[39,'#FCF147'],[28,'#37FFC4'],[19,'#26ABF0'],[14,'#EDEDED']];let a=-90;const r=58,c=75,gap=5;let h='';segs.forEach(([p,col])=>{const sweep=p*3.6-gap;const s=a*Math.PI/180,e=(a+sweep)*Math.PI/180;const large=sweep>180?1:0;h+=`<path d="M${c+r*Math.cos(s)} ${c+r*Math.sin(s)} A${r} ${r} 0 ${large} 1 ${c+r*Math.cos(e)} ${c+r*Math.sin(e)}" stroke="${col}" stroke-width="20" fill="none" stroke-linecap="round"/>`;a+=p*3.6});h+=`<text x="75" y="72" text-anchor="middle" fill="#fff" font-size="15" font-weight="600" font-family="Inter Display">Dec</text><text x="75" y="91" text-anchor="middle" fill="#8E8E93" font-size="12" font-family="Inter Display">4 groups</text>`;d.innerHTML=h})();
+// bars: spend vs income
+(function(){const sp=[24,22,27,36,30,32],inc=[45,45,45,48,45,46];const b=document.getElementById('bars');b.innerHTML=sp.map((v,i)=>`<div style="display:flex;gap:4px;align-items:flex-end;height:100%"><i style="display:block;width:14px;height:${inc[i]*1.75}px;border-radius:7px;background:${i==5?'#D9D9DD':'#EFEFF1'}"></i><i style="display:block;width:14px;height:${v*1.75}px;border-radius:7px;background:${i==5?'#111113':'#C9C9CE'};position:relative">${i==5?'<b style="position:absolute;bottom:calc(100% + 8px);left:50%;transform:translateX(-62%);background:#111113;color:#fff;font-size:12px;padding:5px 8px;border-radius:9px;white-space:nowrap;font-weight:600">₹31.8k</b>':''}</i></div>`).join('')})();
+// wallet cards
+(function(){const cs=[['#FCF147','#111','HDFC · UPI','7642','24,310','.50'],['#37FFC4','#0B3B2E','SBI Savings','5123','62,940','.00'],['#26ABF0','#fff','Cash','','3,200','.00']];
+const icon={snow:'<path d="M12 2v20M4.9 6.5l14.2 11M19.1 6.5 4.9 17.5" />',list:'<path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/>',gear:'<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M2 12h3M19 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1"/>',plus:'<path d="M12 5v14M5 12h14"/>'};
+document.getElementById('cards').innerHTML=cs.map(([bg,fg,n,num,bal,dec],i)=>`<div class="gc" style="color:${fg}"><div class="glow" style="background:${bg}"></div><div class="face" style="background:${bg}"></div><div class="in"><span>${n}</span><span>${num?'•••• '+num:'Wallet'}</span></div><div class="bal">₹${bal}<small>${dec}</small></div><div class="acts">${['plus','list','gear'].map(k=>`<span style="background:${bg};filter:brightness(.88);color:${fg}"><svg class="ic" style="width:19px;height:19px" viewBox="0 0 24 24">${icon[k]}</svg></span>`).join('')}</div><svg class="tog" viewBox="0 0 46 28"><circle cx="14" cy="14" r="12" fill="${fg}" opacity=".35"/><circle cx="30" cy="14" r="12" fill="${fg}" opacity=".18"/></svg></div>`).join('')})();
+// people grid
+(function(){const ps=[['Kiran','owes ₹2,400','#FCF147'],['Ravi','owes ₹1,600','#37FFC4'],['Sai','owes ₹650','#37FFC4'],['Anu','you owe ₹300','#26ABF0'],['Vamsi','settled','#8E8E93'],['Meghana','you owe ₹900','#26ABF0']];
+document.getElementById('grid').innerHTML=ps.map(([n,s,c],i)=>`<div><div style="width:86px;height:86px;margin:0 auto">${avatar(i+2,86)}</div><div style="font-size:18px;font-weight:600;margin-top:9px">${n}</div><div style="font-size:14px;color:${c};margin-top:3px;font-weight:500">${s}</div></div>`).join('')})();
+
+const $=(q,r=document)=>r.querySelector(q), $$=(q,r=document)=>[...r.querySelectorAll(q)];
+const S=n=>$(`.scr[data-s="${n}"]`);
+const dev=$('#dev');
+// fit
+function fit(){const sc=Math.min((innerHeight-40)/844,(innerWidth-24)/390,1.2);dev.style.transform=`scale(${innerWidth<500?Math.min(innerWidth/390,innerHeight/844):sc})`}
+addEventListener('resize',fit);fit();
+// avatars
+$$('[data-av]').forEach(e=>{const w=e.offsetWidth||parseInt(e.style.width)||46;if(!e.querySelector('svg'))e.insertAdjacentHTML('afterbegin',avatar(+e.dataset.av,w))});
+// press feedback
+dev.addEventListener('pointerdown',e=>{const t=e.target.closest('.pill,.chip,.addp,.back,.cbtn,.nav i,.row,.seg span,.key div,.dk,.tile,.ck,[data-tap]');if(!t)return;t.classList.add('pressed');const up=()=>{t.classList.remove('pressed');removeEventListener('pointerup',up);removeEventListener('pointercancel',up)};addEventListener('pointerup',up);addEventListener('pointercancel',up)});
+const byText=(root,txt,sel='*')=>$$(sel,root).filter(e=>e.textContent.trim().startsWith(txt)).sort((a,b)=>a.textContent.length-b.textContent.length)[0];
+const tap=(el,fn)=>{if(el){el.setAttribute('data-tap','');el.addEventListener('click',e=>{e.stopPropagation();fn(e)})}};
+// ---------- navigation engine
+const EASE='cubic-bezier(.32,.72,0,1)';
+let stack=['home'];
+const TABS=['people','home','insights','wallet'];
+function anim(el,frames,dur=480,ease=EASE){return el.animate(frames,{duration:dur,easing:ease,fill:'forwards'})}
+function go(name,type='push'){
+  const from=S(stack[stack.length-1]),to=S(name);if(from===to)return;
+  to.classList.add('on');to.style.zIndex=10;from.style.zIndex=5;to.dataset.via=type;
+  enter(name);
+  if(type==='tab'){stack[stack.length-1]=name;anim(to,[{opacity:0,transform:'translateY(10px) scale(.99)'},{opacity:1,transform:'none'}],320);setTimeout(()=>{from.classList.remove('on');from.getAnimations().forEach(a=>a.cancel())},330);return}
+  stack.push(name);
+  if(type==='push'){anim(to,[{transform:'translateX(100%)'},{transform:'translateX(0)'}],460);anim(from,[{transform:'none',filter:'brightness(1)'},{transform:'translateX(-28%)',filter:'brightness(.6)'}],460)}
+  if(type==='modal'){anim(to,[{transform:'translateY(100%)'},{transform:'translateY(0)'}],520);anim(from,[{transform:'none',filter:'brightness(1)'},{transform:'scale(.93)',filter:'brightness(.35)'}],520)}
+  if(type==='fade'){anim(to,[{opacity:0},{opacity:1}],380);setTimeout(()=>from.classList.remove('on'),400)}
+  if(type==='instant'){from.classList.remove('on')}
+}
+function back(){if(stack.length<2)return;const fromN=stack.pop(),from=S(fromN),to=S(stack[stack.length-1]);const type=from.dataset.via||'push';
+  to.classList.add('on');to.style.zIndex=5;from.style.zIndex=10;enter(stack[stack.length-1],true);
+  if(type==='modal'){anim(from,[{transform:'translateY(0)'},{transform:'translateY(100%)'}],420);anim(to,[{transform:'scale(.93)',filter:'brightness(.35)'},{transform:'none',filter:'brightness(1)'}],420)}
+  else{anim(from,[{transform:'translateX(0)'},{transform:'translateX(100%)'}],420);anim(to,[{transform:'translateX(-28%)',filter:'brightness(.6)'},{transform:'none',filter:'brightness(1)'}],420)}
+  setTimeout(()=>{from.classList.remove('on');from.getAnimations().forEach(a=>a.cancel())},430)}
+function reset(name){ // jump to a root tab
+  $$('.scr.on').forEach(s=>{if(s!==S(name)){s.classList.remove('on');s.getAnimations().forEach(a=>a.cancel())}});
+  stack=[name];const t=S(name);t.classList.add('on');t.getAnimations().forEach(a=>a.cancel());enter(name)}
+// on-enter effects
+let homeBal=48215.40, firstHome=true;
+function roll(el,to,from=0,dur=900,fmt=v=>v){const t0=performance.now();function f(t){const p=Math.min(1,(t-t0)/dur),e=1-Math.pow(1-p,4);el.innerHTML=fmt(from+(to-from)*e);if(p<1)requestAnimationFrame(f)}requestAnimationFrame(f)}
+const inr=v=>Math.floor(v).toLocaleString('en-IN');
+function enter(n,isBack){
+  const s=S(n);
+  if(n==='home'){const big=$('.big',s);const prev=+big.dataset.v||0;if(firstHome||prev!==homeBal){roll(big,homeBal,firstHome?0:prev,firstHome?1100:700,v=>`₹${inr(v)}<small>.${(homeBal%1).toFixed(2).slice(2)}</small>`);big.dataset.v=homeBal;firstHome=false}
+    if(!isBack){$$('.sheet .row',s).forEach((r,i)=>r.animate([{opacity:0,transform:'translateY(14px)'},{opacity:1,transform:'none'}],{duration:500,delay:120+i*60,easing:'cubic-bezier(.2,.8,.2,1)',fill:'backwards'}))}}
+  if(n==='insights'&&!isBack){const d=$('#donut',s);d.animate([{transform:'rotate(-90deg) scale(.8)',opacity:0},{transform:'none',opacity:1}],{duration:700,easing:EASE});$$('#bars i',s).forEach((b,i)=>b.animate([{transform:'scaleY(0)'},{transform:'scaleY(1)'}],{duration:600,delay:200+i*40,easing:EASE,fill:'backwards'}));$$('#bars i',s).forEach(b=>b.style.transformOrigin='bottom')}
+  if(['wallet','goals'].includes(n)&&!isBack){$$(n==='wallet'?'.gc':'[style*="margin:0 16px 22px"]',s).forEach((c,i)=>c.animate([{opacity:0,transform:'translateY(40px) scale(.96)'},{opacity:1,transform:'none'}],{duration:600,delay:i*80,easing:EASE,fill:'backwards'}))}
+  if(n==='people'&&!isBack){$$('#grid>div',s).forEach((c,i)=>c.animate([{opacity:0,transform:'scale(.8)'},{opacity:1,transform:'none'}],{duration:500,delay:i*45,easing:EASE,fill:'backwards'}))}
+  if(n==='worth'&&!isBack){deckStart()}
+  if(n==='log'||n==='pay'){if(!isBack){amount='';setAmt(s,n==='log'?'640':'180')}}
+  if(n==='budgets'&&!isBack){$$('.sheet [style*="height:100%;border-radius:5px"]',s).forEach((b,i)=>b.animate([{width:'0%'},{width:b.style.width}],{duration:800,delay:150+i*70,easing:EASE,fill:'backwards'}))}
+}
+// toast
+let toastT;function toast(txt,undo){const t=$('#toast');$('#toastTxt').textContent=txt;$('#toastBtn').style.display=undo?'':'none';$('#toastBtn').onclick=()=>{t.classList.remove('show');undo&&undo()};t.classList.add('show');clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove('show'),2600)}
+// reveal success
+function reveal(x,y,then){const r=$('#reveal');const rect=dev.getBoundingClientRect(),sc=rect.width/390;const cx=(x-rect.left)/sc,cy=(y-rect.top)/sc;r.style.clipPath=`circle(0 at ${cx}px ${cy}px)`;r.animate([{clipPath:`circle(0px at ${cx}px ${cy}px)`},{clipPath:`circle(1000px at ${cx}px ${cy}px)`}],{duration:560,easing:'cubic-bezier(.5,0,.2,1)',fill:'forwards'}).onfinish=()=>{then();r.animate([{opacity:1},{opacity:0}],{duration:250,fill:'forwards'}).onfinish=()=>{r.getAnimations().forEach(a=>a.cancel())}}}
+// ---------- wire screens
+// nav (every tab screen)
+TABS.forEach(n=>{const s=S(n);$$('.nav i',s).forEach((b,i)=>tap(b,()=>{if(TABS[i]!==n){stack=[n];go(TABS[i],'tab')}}))});
+// first launch: home + system permission
+setTimeout(()=>{S('home').classList.add('on');enter('home');setTimeout(()=>$('#perm').classList.add('show'),1300)},50);
+const closePerm=ok=>{$('#perm').classList.remove('show');if(ok){const b=$$('.pill',S('home'))[2];b.animate([{transform:'scale(1)'},{transform:'scale(1.12)'},{transform:'scale(1)'}],{duration:500,delay:300,easing:EASE});setTimeout(()=>toast('Found 3 new payments in SMS'),400)}};
+$('#pAllow').onclick=()=>closePerm(true);$('#pDeny').onclick=()=>closePerm(false);
+// home
+(()=>{const s=S('home');const p=$$('.pill',s);tap(p[0],()=>{logMode='log';go('log','modal')});tap(p[1],()=>go('camera','modal'));tap(p[2],()=>go('sms','modal'));
+  tap($('.top .av',s),()=>go('profile','push'));
+  const cap=byText(s,'Spent · 18 days left','div');tap(cap&&cap.parentElement.parentElement,()=>go('budgets','push'));
+  tap(byText(s,'Transactions','span'),()=>go('ledger','modal'));
+  bindRows(s);
+  // sheet drag up -> ledger
+  const sh=$('.sheet',s);let y0=null;sh.addEventListener('pointerdown',e=>{if(e.target.closest('.row'))return;y0=e.clientY;sh.setPointerCapture(e.pointerId)});sh.addEventListener('pointermove',e=>{if(y0==null)return;const dy=Math.min(0,e.clientY-y0);sh.style.transform=`translateY(${dy*.5}px)`});sh.addEventListener('pointerup',e=>{if(y0==null)return;const dy=e.clientY-y0;y0=null;sh.animate([{transform:sh.style.transform},{transform:'none'}],{duration:350,easing:EASE});sh.style.transform='';if(dy<-60)go('ledger','modal')})})();
+function bindRows(s){$$('.sheet .row',s).forEach(r=>tap(r,()=>go('detail','push')))}
+// ledger, detail, budgets, profile, summary back buttons
+['ledger','detail','budgets','profile','worth','camera','sms','split'].forEach(n=>{const b=$('.back',S(n));tap(b,back)});
+bindRows(S('ledger'));
+// detail actions
+(()=>{const s=S('detail');const p=$$('.pill',s);tap(p[0],()=>go('split','modal'));tap(p[1],()=>toast('Edit sheet comes next'));tap(p[2],()=>{back();setTimeout(()=>{const row=$('.sheet .row',S('home'));row&&row.animate([{opacity:1,height:row.offsetHeight+'px'},{opacity:0,height:'0px',paddingTop:'0px',paddingBottom:'0px'}],{duration:350,fill:'forwards',easing:EASE});toast('Deleted Swiggy · ₹640',()=>{row.getAnimations().forEach(a=>a.cancel())})},300)})})();
+// insights
+(()=>{const s=S('insights');tap(byText(s,'Rate 5','div'),()=>go('worth','push'));tap(byText(s,'Could have saved','div')?.parentElement,()=>go('worth','push'));
+  $$('.seg span',s).forEach(sp=>tap(sp,()=>{$$('.seg span',s).forEach(x=>x.classList.remove('on'));sp.classList.add('on')}))})();
+// wallet segs
+['wallet','goals','bills'].forEach(n=>{const s=S(n);$$('.seg span',s).forEach((sp,i)=>tap(sp,()=>{const t=['wallet','goals','bills'][i];if(t!==n){stack[stack.length-1]=n;go(t,'tab')}}));
+  if(n!=='wallet')$$('.nav i',s).forEach((b,i)=>tap(b,()=>{if(TABS[i]!=='wallet'){stack=[n];go(TABS[i],'tab')}}))});
+(()=>{const s=S('bills');$$('.chip',s).forEach(c=>{if(c.textContent.trim()==='Paid')tap(c,()=>{c.innerHTML='✓ Done';c.style.background='#F1F1F3';c.style.color='#8A8A8F';toast('Logged ₹ · next due date moved')})})})();
+// people
+(()=>{const s=S('people');tap($('.addp',s),()=>go('split','modal'));$$('.chip',s).forEach(c=>tap(c,()=>{c.textContent='Sent ✓';c.style.background='#E8FFF6';c.style.color='#0B7A55';toast('WhatsApp reminder opened')}));
+  $$('.seg span',s).forEach(sp=>tap(sp,()=>{$$('.seg span',s).forEach(x=>x.classList.remove('on'));sp.classList.add('on')}))})();
+// keypad screens
+let amount='',logMode='log';
+function setAmt(s,v){amount=v;const el=$$('div',s).find(d=>/font-size:\s*7[0-9]px/.test(d.getAttribute('style')||''));const icon=el.querySelector('span');el.firstChild.nodeValue='₹'+(v?Number(v.replace(/[^0-9.]/g,'')||0).toLocaleString('en-IN'):'0');if(icon)el.appendChild(icon);el.animate([{transform:'scale(1.04)'},{transform:'none'}],{duration:180})}
+['log','pay'].forEach(n=>{const s=S(n);let fresh=true;
+  $$('.key div',s).forEach(k=>tap(k,()=>{const t=k.textContent.trim();if(!t){amount=amount.slice(0,-1)}else{if(fresh){amount='';fresh=false}if(amount.length<7)amount+=t}setAmt(s,amount||'0')}));
+  $$('.chip',s).forEach(c=>{if(c.textContent.includes('Split'))tap(c,()=>go('split','modal'));else tap(c,()=>{$$('.chip',s).forEach(x=>{if(!x.textContent.includes('Split'))x.classList.remove('on')});c.classList.add('on');const pause=byText(s,'5','div');})});
+  const hint=$$('div',s).find(d=>d.textContent.trim().startsWith('Swipe right'));hint.classList.add('hintpulse');
+  const confirm=e=>{const v=Number(amount||0);fresh=true;const intent=($('.chip.on',s)?.textContent||'').replace(/[^A-Za-z]/g,'');
+    reveal(e.clientX,e.clientY,()=>{const L=S('logged');const big=$$('div',L).find(d=>/font-size:\s*48px/.test(d.getAttribute('style')||''));big.textContent='₹'+v.toLocaleString('en-IN');const sub=big.nextElementSibling;sub.textContent=n==='log'?`Logged · Food · ${intent}`:`Paid to Chai Point · ${intent}`;
+      homeBal=Math.round((homeBal-v)*100)/100;
+      $$('.scr.on').forEach(x=>{x.classList.remove('on');x.getAnimations().forEach(a=>a.cancel())});stack=['home','logged'];L.classList.add('on');L.style.zIndex=10;L.dataset.via='fade';
+      $$('svg,div',L).slice(0,6).forEach((el,i)=>el.animate([{opacity:0,transform:'translateY(16px)'},{opacity:1,transform:'none'}],{duration:500,delay:i*60,easing:EASE,fill:'backwards'}))})};
+  const sheet=$('.sheet',s);const amtEl=()=>$$('div',s).find(d=>/font-size:\s*7[0-9]px/.test(d.getAttribute('style')||''));
+  let x0=null,y0=null,drag=false;
+  sheet.addEventListener('pointerdown',e=>{if(e.target.closest('.key,.chip,.seg,.handle,.ops,[data-tap]')&&!e.target.closest('.hintpulse'))return;x0=e.clientX;y0=e.clientY;drag=false});
+  sheet.addEventListener('pointermove',e=>{if(x0==null)return;const dx=e.clientX-x0;if(!drag&&Math.abs(dx)>8&&Math.abs(dx)>Math.abs(e.clientY-y0)){drag=true;sheet.setPointerCapture(e.pointerId)}if(!drag)return;const d=Math.max(0,dx/((dev.getBoundingClientRect().width)/390));const a=amtEl();a.style.transform=`translateX(${d*.55}px)`;a.style.color=d>110?'#111':'#3A3A3E';hint.style.opacity=Math.max(0,1-d/110);hint.classList.remove('hintpulse')});
+  const end=e=>{if(x0==null)return;const d=(e.clientX-x0)/((dev.getBoundingClientRect().width)/390);const was=drag;x0=null;drag=false;const a=amtEl();
+    if(was&&d>110){confirm(e);setTimeout(()=>{a.style.transform='';hint.style.opacity=1;hint.classList.add('hintpulse')},700)}
+    else{a.animate([{transform:a.style.transform||'none'},{transform:'none'}],{duration:420,easing:EASE});a.style.transform='';hint.style.opacity=1;hint.classList.add('hintpulse');
+      if(!was&&e.target.closest('.hintpulse'))hint.animate([{transform:'translateX(0)'},{transform:'translateX(14px)'},{transform:'translateX(0)'}],{duration:420,easing:EASE})}};
+  sheet.addEventListener('pointerup',end);sheet.addEventListener('pointercancel',end);
+  // drag sheet down to close
+  const handle=$('.handle',s);tap(handle,back);
+});
+tap(S('logged'),()=>{const L=S('logged');L.animate([{opacity:1},{opacity:0,transform:'scale(1.03)'}],{duration:320,fill:'forwards'}).onfinish=()=>{L.classList.remove('on');L.getAnimations().forEach(a=>a.cancel())};S('home').classList.add('on');stack=['home'];enter('home',true)});
+// camera
+(()=>{const s=S('camera');const frame=$$('div',s).find(d=>(d.getAttribute('style')||'').includes('width:280px;height:280px'));frame.insertAdjacentHTML('beforeend','<i style="position:absolute;left:24px;right:24px;top:20px;height:3px;border-radius:2px;background:#37FFC4;box-shadow:0 0 18px 2px rgba(55,255,196,.7)" class="scanline"></i>');
+  $('.scanline',s).animate([{top:'20px'},{top:'256px'}],{duration:1600,iterations:Infinity,direction:'alternate',easing:'ease-in-out'});
+  tap(frame,()=>{stack.pop();stack.push('pay');const c=S('camera');go2pay()});
+  tap(byText(s,'Point at the QR','div'),()=>go2pay());
+  function go2pay(){const c=S('camera');stack.pop();stack.push('pay');const p=S('pay');p.classList.add('on');p.style.zIndex=11;p.dataset.via='modal';anim(p,[{transform:'translateY(100%)'},{transform:'none'}],500).onfinish=()=>{c.classList.remove('on');c.getAnimations().forEach(a=>a.cancel())};enter('pay')}
+  tap(byText(s,'Upload QR','.pill'),go2pay)})();
+// sms
+(()=>{const s=S('sms');const chk='<svg viewBox="0 0 24 24" style="width:16px;height:16px;stroke:#fff;fill:none;stroke-width:3;stroke-linecap:round;stroke-linejoin:round"><path d="M5 12.5 10 17 19 7"/></svg>';
+  $$('.ck',s).forEach(c=>tap(c,()=>{const off=c.classList.toggle('off');c.innerHTML=off?'':chk;c.parentElement.style.opacity=off?.45:1;const n=$$('.ck:not(.off)',s).length;const btn=byText(s,'Import','div');btn.firstChild.nodeValue=`Import ${n} `}));
+  tap(byText(s,'Import','div'),()=>{back();setTimeout(()=>toast('Imported 4 payments from SMS'),350)})})();
+// split
+(()=>{const s=S('split');const sw=byText(s,'Swipe to save split','div');const knob=sw.firstElementChild;knob.style.touchAction='none';knob.style.cursor='grab';sw.style.touchAction='none';
+  let x0=null;const max=()=>sw.clientWidth-knob.offsetWidth-14;
+  sw.addEventListener('pointerdown',e=>{x0=e.clientX;sw.setPointerCapture(e.pointerId)});
+  sw.addEventListener('pointermove',e=>{if(x0==null)return;const d=Math.max(0,Math.min(max(),(e.clientX-x0)/((dev.getBoundingClientRect().width)/390)));knob.style.transform=`translateX(${d}px)`;sw.lastElementChild.style.opacity=1-d/max()});
+  const end=e=>{if(x0==null)return;const d=(e.clientX-x0)/((dev.getBoundingClientRect().width)/390);x0=null;
+    if(d>max()*.75){knob.style.transition='transform .25s';knob.style.transform=`translateX(${max()}px)`;setTimeout(()=>{back();setTimeout(()=>{knob.style.transition='';knob.style.transform='';sw.lastElementChild.style.opacity=1;toast('Split saved · reminders on')},350)},260)}
+    else{knob.animate([{transform:knob.style.transform||'none'},{transform:'none'}],{duration:420,easing:EASE});knob.style.transform='';sw.lastElementChild.style.opacity=1;if(Math.abs(d)<6)knob.animate([{transform:'translateX(0)'},{transform:'translateX(18px)'},{transform:'translateX(0)'}],{duration:450,easing:EASE})}};
+  sw.addEventListener('pointerup',end);sw.addEventListener('pointercancel',end);
+  $$('.seg span',s).forEach(sp=>tap(sp,()=>{$$('.seg span',sp.parentElement).forEach(x=>x.classList.remove('on'));sp.classList.add('on')}));
+  $$('[data-av]',s).forEach(a=>tap(a,()=>{const on=a.style.opacity!=='0.5';a.style.opacity=on?.5:1;a.style.boxShadow=on?'none':'0 0 0 3px #111113'}))})();
+// profile tiles
+(()=>{const s=S('profile');tap(byText(s,'Share December','.pill'),()=>toast('Share card ready'));$$('.sheet .row',s).forEach(r=>tap(r,()=>toast(r.querySelector('b').textContent+' · coming next')))})();
+// budgets/goal +
+$$('[style*="border-radius:50%"]',S('goals')).forEach(b=>{if(b.querySelector('svg path[d^="M12 5v14"]'))tap(b,()=>toast('Added ₹1,000 to goal'))});
+// summary
+(()=>{const s=S('summary');tap(byText(s,'Done','.pill'),()=>reset('insights'));tap(byText(s,'Set late-night','.pill'),()=>{reset('insights');setTimeout(()=>go('budgets','push'),50)})})();
+// ---------- worth deck
+const DATA=[
+ {m:'Zomato',t:'Sat 9:40 pm · HDFC UPI',a:480,col:'#FCF147',fg:'#111',ic:'food',cat:'Convenience',dot:'#FCF147',k:'Food orders this week',kv:'4 · ₹1,720',bars:[1,0,1,0,1,2,0]},
+ {m:'Swiggy',t:'Thu 11:05 pm · HDFC UPI',a:640,col:'#FCF147',fg:'#111',ic:'food',cat:'Convenience',dot:'#FCF147',k:'Food orders this week',kv:'4 · ₹1,720',bars:[1,0,1,2,1,1,0]},
+ {m:'Rapido',t:'Fri 8:10 am · Cash',a:96,col:'#26ABF0',fg:'#fff',ic:'auto',cat:'Necessity',dot:'#37FFC4',k:'Rides this week',kv:'3 · ₹288',bars:[1,0,0,1,2,0,0]},
+ {m:'Airtel postpaid',t:'Mon · Auto-logged',a:499,col:'#37FFC4',fg:'#0B3B2E',ic:'bill',cat:'Necessity',dot:'#37FFC4',k:'Bills this month',kv:'4 · ₹2,346',bars:[2,0,0,0,0,0,0]},
+ {m:'Myntra',t:'Wed 2:10 pm · ICICI card',a:620,col:'#FCF147',fg:'#111',ic:'bag',cat:'Impulsive',dot:'#FF6B57',k:'Shopping this week',kv:'2 · ₹1,240',bars:[0,0,2,0,1,0,0]}];
+const ICONS={food:'<path d="M3 11h18a9 9 0 0 1-18 0ZM8 7c0-2 2-2 2-4M12 7c0-2 2-2 2-4"/>',auto:'<path d="M4 16V9a5 5 0 0 1 5-5h4l5 6v6M2 16h20M9 4v6h9"/><circle cx="6" cy="19" r="1.6"/><circle cx="18" cy="19" r="1.6"/>',bill:'<path d="M4 2v20l2-1 2 1 2-1 2 1 2-1 2 1 2-1 2 1V2l-2 1-2-1-2 1-2-1-2 1-2-1-2 1ZM8 8h8M8 12h8"/>',bag:'<path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4zM3 6h18M16 10a4 4 0 0 1-8 0"/>'};
+const svg=(p,w)=>`<svg class="ic" style="width:${w}px;height:${w}px" viewBox="0 0 24 24">${p}</svg>`;
+function cardHTML(d){const days='MTWTFSS'.split('');return `<div class="glow" style="background:${d.col}"></div><div class="face"><div class="band" style="background:${d.col};color:${d.fg}"><i style="width:360px;height:360px;right:-190px;top:-40px"></i><i style="width:200px;height:200px;right:-70px;top:40px;background:rgba(255,255,255,.13)"></i>
+<div style="position:relative;padding:20px 22px"><div style="display:flex;align-items:center;gap:12px"><span style="width:46px;height:46px;border-radius:50%;background:#111113;color:${d.col};display:grid;place-items:center">${svg(ICONS[d.ic],21)}</span><div><div style="font-size:20px;font-weight:600;letter-spacing:-.3px">${d.m}</div><div style="font-size:13.5px;opacity:.6">${d.t}</div></div></div>
+<div style="font-size:58px;font-weight:700;letter-spacing:-2.2px;margin-top:16px;line-height:1">₹${d.a.toLocaleString('en-IN')}<span style="font-size:26px;opacity:.4">.00</span></div></div></div>
+<div style="position:absolute;left:22px;right:22px;top:194px;color:#fff"><div style="display:flex;justify-content:space-between;font-size:14px"><span style="color:#8E8E93">${d.k}</span><span style="font-weight:600">${d.kv}</span></div>
+<div style="display:flex;margin-top:12px">${d.bars.map((v,i)=>`<div style="text-align:center;flex:1"><div style="height:34px;display:flex;align-items:flex-end;justify-content:center"><i style="display:block;width:18px;height:${[6,24,34][v]}px;border-radius:6px;background:${['#3A3A3E','#6B6B70',d.col][v]}"></i></div><div style="font-size:11.5px;color:${v==2?d.col:'#6B6B6F'};margin-top:6px;font-weight:600">${days[i]}</div></div>`).join('')}</div>
+<div style="display:flex;gap:6px;margin-top:16px"><span class="dk" style="height:32px;font-size:13px;background:#3A3A3E;color:#E5E5EA"><i style="width:7px;height:7px;border-radius:50%;background:${d.dot}"></i>${d.cat}</span><span class="dk" style="height:32px;font-size:13px;background:#3A3A3E;color:#E5E5EA">${d.cat==='Necessity'?'Planned':'Unplanned'}</span></div></div></div>
+<div class="stamp yes">♥ Worth it</div><div class="stamp no">✕ Not worth it</div>`}
+let idx=0,verdicts=[];
+function deckStart(){idx=0;verdicts=[];renderDeck()}
+function renderDeck(){const deck=$('.deck',S('worth'));deck.innerHTML='';$('.wcount',S('worth')).textContent=`${Math.min(idx+1,5)} of 5`;
+  const dots=$$('[style*="bottom:126px"] i',S('worth'));dots.forEach((d,i)=>{d.style.width=i===idx?'22px':'7px';d.style.background=i<=idx?'#fff':'#3A3A3E'});
+  for(let k=Math.min(idx+2,DATA.length-1);k>=idx;k--){const d=DATA[k],depth=k-idx;const c=document.createElement('div');c.className='wc';c.innerHTML=cardHTML(d);
+    c.style.transform=`translateY(${-depth*20}px) scale(${1-depth*.07})`;c.style.zIndex=10-depth;if(depth){c.querySelector('.glow').style.opacity=0;c.querySelector('.face').style.filter='brightness(.35)'}
+    deck.appendChild(c);if(depth===0)bindCard(c)}
+  if(idx>=DATA.length){setTimeout(()=>{stack.pop();stack.push('summary');const sm=S('summary');sm.classList.add('on');sm.style.zIndex=12;sm.dataset.via='push';anim(sm,[{opacity:0,transform:'translateY(30px)'},{opacity:1,transform:'none'}],500).onfinish=()=>{S('worth').classList.remove('on')}},200)}}
+function setDrag(c,dx){const p=Math.max(-1,Math.min(1,dx/150));c.style.transform=`perspective(900px) translateX(${dx}px) rotateY(${-p*14}deg) rotate(${p*7}deg)`;
+  c.querySelector('.yes').style.opacity=Math.max(0,p);c.querySelector('.no').style.opacity=Math.max(0,-p);
+  c.querySelector('.face').style.boxShadow=p>0?`inset 0 0 0 ${2*p}px #FCF147`:'none';c.querySelector('.band').style.filter=p<0?`grayscale(${-p}) brightness(${1+p*.4})`:'';
+  const k=$('.wknob',S('worth'));k.style.transform=`translateX(${p*130}px)`;k.style.background=p>.5?'#FCF147':'#fff';
+  const f=$('.wfill',S('worth'));f.style.left=p>0?'50%':`${50+p*50}%`;f.style.width=`${Math.abs(p)*50}%`;f.style.background=p>0?'linear-gradient(90deg,rgba(252,241,71,0),rgba(252,241,71,.35))':'linear-gradient(270deg,rgba(255,255,255,0),rgba(255,255,255,.14))';
+  const back1=$$('.wc',S('worth')).slice(-2,-1)[0];if(back1){const a=Math.abs(p);back1.style.transform=`translateY(${-20+20*a}px) scale(${.93+.07*a})`;back1.querySelector('.face').style.filter=`brightness(${.35+.65*a})`}}
+function fling(c,dir){const v=dir>0?'worth':'not';verdicts.push(v);c.style.transition='transform .45s cubic-bezier(.3,.7,.3,1),opacity .45s';c.style.transform=`perspective(900px) translateX(${dir*520}px) rotateY(${-dir*20}deg) rotate(${dir*22}deg)`;c.style.opacity=0;
+  const k=$('.wknob',S('worth'));k.style.transition='transform .4s '+EASE;k.style.transform='none';k.style.background='#fff';const f=$('.wfill',S('worth'));f.style.width='0';
+  setTimeout(()=>{k.style.transition='';idx++;renderDeck();const nc=$$('.wc',S('worth')).pop();nc&&nc.animate([{transform:'translateY(-20px) scale(.93)'},{transform:'none'}],{duration:380,easing:EASE})},300)}
+function bindCard(c){let x0=null;const start=e=>{x0=e.clientX;c.setPointerCapture?.(e.pointerId);c.style.transition=''};
+  const move=e=>{if(x0==null)return;setDrag(c,(e.clientX-x0)/((dev.getBoundingClientRect().width)/390))};
+  const end=e=>{if(x0==null)return;const dx=(e.clientX-x0)/((dev.getBoundingClientRect().width)/390);x0=null;if(Math.abs(dx)>90)fling(c,Math.sign(dx));else{c.style.transition='transform .5s '+EASE;setDrag(c,0);c.querySelectorAll('.stamp').forEach(s=>s.style.opacity=0)}};
+  c.addEventListener('pointerdown',start);c.addEventListener('pointermove',move);c.addEventListener('pointerup',end);c.addEventListener('pointercancel',end)}
+(()=>{const s=S('worth'),tr=$('.wtrack',s),k=$('.wknob',s);let x0=null;
+  tr.addEventListener('pointerdown',e=>{x0=e.clientX;tr.setPointerCapture(e.pointerId)});
+  tr.addEventListener('pointermove',e=>{if(x0==null)return;const c=$$('.wc',s).pop();c&&setDrag(c,(e.clientX-x0)/((dev.getBoundingClientRect().width)/390)*1.15)});
+  tr.addEventListener('pointerup',e=>{if(x0==null)return;const dx=(e.clientX-x0)/((dev.getBoundingClientRect().width)/390);x0=null;const c=$$('.wc',s).pop();if(!c)return;
+    if(Math.abs(dx)>70)fling(c,Math.sign(dx));else{c.style.transition='transform .5s '+EASE;setDrag(c,0);if(Math.abs(dx)<6){k.animate([{transform:'translateX(0)'},{transform:'translateX(16px)'},{transform:'translateX(-16px)'},{transform:'translateX(0)'}],{duration:520,easing:EASE})}}})})();
+</script>
+</body></html>

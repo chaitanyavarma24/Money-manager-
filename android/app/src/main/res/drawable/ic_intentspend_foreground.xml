@@ -4,26 +4,51 @@
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
-    <!-- Subtle compass arc -->
-    <path
-        android:pathData="M34,72 A26,26 0 0,0 74,72"
-        android:strokeWidth="4.5"
-        android:strokeColor="#A7F3D0"
-        android:strokeLineCap="round"
-        android:fillColor="#00000000" />
-    <!-- Geometric rising arrow -->
-    <path
-        android:pathData="M34,68 L72,30 M56,30 L72,30 L72,46"
-        android:strokeWidth="6"
-        android:strokeColor="#FFFFFF"
-        android:strokeLineCap="round"
-        android:strokeLineJoin="round"
-        android:fillColor="#00000000" />
-    <!-- Stylized rupee bars -->
-    <path
-        android:pathData="M41,42 L61,42 M41,51 L60,51"
-        android:strokeWidth="4.5"
-        android:strokeColor="#ECFDF5"
-        android:strokeLineCap="round"
-        android:fillColor="#00000000" />
+    <!-- Scaled from 1024x1024 mascot-cat.svg; ears, eyes, and ticks stay inside the 66dp safe zone while the base extends into the bottom edge -->
+    <group
+        android:translateX="18"
+        android:translateY="23"
+        android:scaleX="0.0703125"
+        android:scaleY="0.0703125">
+        <path
+            android:fillColor="#1B1B1D"
+            android:pathData="M20 1024 L24 900 C40 780 150 640 214 520 C226 494 252 492 268 510 L352 580 C450 548 560 548 652 578 L760 486 C780 470 806 480 808 504 L826 640 C900 730 960 840 990 1024 Z" />
+        <group
+            android:pivotX="446"
+            android:pivotY="800"
+            android:rotation="-8">
+            <path
+                android:fillColor="#F3EEE8"
+                android:pathData="M400,800 A46,78 0 0,1 492,800 A46,78 0 0,1 400,800 Z" />
+        </group>
+        <group
+            android:pivotX="646"
+            android:pivotY="772"
+            android:rotation="-6">
+            <path
+                android:fillColor="#F3EEE8"
+                android:pathData="M600,772 A46,78 0 0,1 692,772 A46,78 0 0,1 600,772 Z" />
+        </group>
+        <group
+            android:translateX="34"
+            android:translateY="-46">
+            <group
+                android:pivotX="732"
+                android:pivotY="344"
+                android:rotation="4">
+                <path
+                    android:fillColor="#00000000"
+                    android:pathData="M752,270 L712,418"
+                    android:strokeColor="#FCD84A"
+                    android:strokeLineCap="round"
+                    android:strokeWidth="56" />
+            </group>
+            <path
+                android:fillColor="#00000000"
+                android:pathData="M868,410 L790,472"
+                android:strokeColor="#FCD84A"
+                android:strokeLineCap="round"
+                android:strokeWidth="54" />
+        </group>
+    </group>
 </vector>

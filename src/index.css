@@ -1,66 +1,284 @@
 @import "tailwindcss";
-@custom-variant dark (&:where(.dark, .dark *));
+@import "./design/tokens.css";
 
-:root {
-  --bg-canvas: #f8fafc;
-  --bg-surface: #ffffff;
-  --bg-muted: #f1f5f9;
-  --border-subtle: rgba(15, 23, 42, 0.08);
-  --text-primary: #0f172a;
-  --text-secondary: #475569;
-  --accent-primary: #0d9488;
-  --font-display: "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
-  --font-body: "DM Sans", system-ui, -apple-system, sans-serif;
-  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
-}
+@theme {
+  --color-bg: var(--bg);
+  --color-card: var(--card);
+  --color-card-2: var(--card-2);
+  --color-sheet: var(--sheet);
+  --color-soft: var(--soft);
+  --color-soft-2: var(--soft-2);
+  --color-ink: var(--ink);
+  --color-ink-2: var(--ink-2);
+  --color-grey: var(--grey);
+  --color-grey-2: var(--grey-2);
+  --color-grey-dark: var(--grey-dark);
+  --color-yellow: var(--yellow);
+  --color-mint: var(--mint);
+  --color-mint-ink: var(--mint-ink);
+  --color-blue: var(--blue);
+  --color-coral: var(--coral);
+  --color-danger: var(--danger);
+  --color-positive: var(--positive);
+  --color-cream: var(--cream);
 
-.dark {
-  --bg-canvas: #0b1120;
-  --bg-surface: #131c2e;
-  --bg-muted: #1b263b;
-  --border-subtle: rgba(248, 250, 252, 0.09);
-  --text-primary: #f8fafc;
-  --text-secondary: #94a3b8;
-  --accent-primary: #14b8a6;
+  --font-sans: var(--font-sans);
+
+  --radius-sheet-top: var(--r-sheet-top);
+  --radius-sheet-bottom: var(--r-sheet-bottom);
+  --radius-card: var(--r-card);
+  --radius-card-lg: var(--r-card-lg);
+  --radius-capsule: var(--r-capsule);
+  --radius-key: var(--r-key);
+  --radius-pill: var(--r-pill);
 }
 
 @layer base {
-  html {
-    font-family: var(--font-body);
-    background-color: var(--bg-canvas);
-    color: var(--text-primary);
+  html,
+  body {
+    margin: 0;
+    height: 100%;
+    height: 100dvh;
+    font-family: var(--font-sans);
+    font-optical-sizing: auto;
+    font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+    background-color: var(--bg);
+    color: var(--white);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
     -webkit-tap-highlight-color: transparent;
+    overscroll-behavior: none;
   }
 
-  h1,
-  h2,
-  h3,
-  h4,
-  .font-display {
-    font-family: var(--font-display);
-    text-wrap: balance;
+  @media (min-width: 501px) {
+    html,
+    body {
+      background-color: var(--outer-bg);
+    }
   }
 
-  .font-mono,
   .tabular-nums {
     font-variant-numeric: tabular-nums;
   }
 }
 
-.pb-safe {
-  padding-bottom: max(0.5rem, env(safe-area-inset-bottom));
+/* Full-bleed mobile root; centered 430px column on >500px viewports without device frame */
+.intent-app-root {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100vh;
+  height: 100dvh;
+  background-color: var(--bg);
+  overflow: hidden;
+  display: flex;
+  justify-content: center;
 }
 
+.intent-app-column {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  background-color: var(--bg);
+  color: var(--white);
+  overflow: hidden;
+  isolation: isolate;
+}
+
+@media (min-width: 501px) {
+  .intent-app-root {
+    background-color: var(--outer-bg);
+  }
+  .intent-app-column {
+    width: 430px;
+    max-width: 100%;
+  }
+}
+
+.intent-modal-sheet {
+  top: var(--sheet-top, 72px);
+}
+
+.intent-modal-peek {
+  top: calc(var(--sheet-top, 72px) - 14px);
+}
+
+/* Keep full keypad, Worth-it deck, and modal sheets unclipped on 360x640 screens */
+@media (max-height: 700px) {
+  .intent-modal-sheet {
+    top: 18px !important;
+  }
+  .intent-modal-peek {
+    top: 6px !important;
+  }
+  .intent-calc-hero {
+    margin-top: 10px !important;
+  }
+  .intent-calc-hero .intent-hero-xl {
+    font-size: 46px;
+  }
+  .intent-calc-left {
+    margin-top: 6px !important;
+  }
+  .intent-calc-quick {
+    margin-top: 8px !important;
+  }
+  .intent-calc-chips {
+    margin-top: 10px !important;
+    gap: 6px !important;
+  }
+  .intent-pause-strip {
+    margin-top: 8px !important;
+    height: 46px !important;
+  }
+  .intent-swipe-hint {
+    margin-top: 8px !important;
+    margin-bottom: 8px !important;
+  }
+  .intent-keypad-ops {
+    padding-bottom: 4px !important;
+    font-size: 24px !important;
+  }
+  .intent-keypad-grid {
+    padding: 7px !important;
+    gap: 5px !important;
+  }
+  .intent-keypad-key {
+    height: 44px !important;
+    font-size: 24px !important;
+    border-radius: 18px !important;
+  }
+  .intent-keypad-wrap {
+    padding-bottom: 8px !important;
+  }
+  .intent-worth-intro {
+    padding-top: 10px !important;
+  }
+  .intent-deck-stage {
+    height: 326px !important;
+    margin-top: 2px !important;
+  }
+  .intent-deck-card {
+    top: 16px !important;
+    height: 298px !important;
+  }
+  .intent-deck-band {
+    height: 150px !important;
+  }
+  .intent-deck-lower {
+    top: 162px !important;
+  }
+  .intent-deck-footer {
+    padding-bottom: 16px !important;
+  }
+}
+
+/* Intent hero amount typography */
+.intent-hero {
+  font-size: var(--text-hero);
+  font-weight: 600;
+  letter-spacing: var(--tracking-hero);
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+
+.intent-hero-xl {
+  font-size: var(--text-hero-xl);
+  font-weight: 700;
+  letter-spacing: var(--tracking-hero-xl);
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+
+.intent-hero-decimals {
+  font-size: 0.5em;
+  font-weight: 600;
+  letter-spacing: var(--tracking-decimals);
+  color: var(--grey-dark);
+  margin-left: 4px;
+}
+
+.intent-screen-title {
+  font-size: var(--text-title);
+  font-weight: 600;
+  letter-spacing: var(--tracking-title);
+  line-height: 1.08;
+}
+
+.intent-section-title {
+  font-size: var(--text-section);
+  font-weight: 600;
+  letter-spacing: var(--tracking-section);
+  color: var(--ink);
+}
+
+/* Sheet bottom white fade under floating NavPill */
+.intent-sheet-fade::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 120px;
+  border-radius: 0 0 var(--r-sheet-bottom) var(--r-sheet-bottom);
+  background: linear-gradient(rgba(255, 255, 255, 0), var(--sheet) 70%);
+  pointer-events: none;
+  z-index: 4;
+}
+
+/* Press scale feedback matching prototype (180ms, 94%) */
+.intent-press {
+  transition: transform 180ms var(--ease-press), background-color 200ms ease, opacity 200ms ease;
+}
+
+.intent-press:active {
+  transform: scale(0.94);
+}
+
+/* Swipe hint pulse */
+@keyframes intent-hint-pulse {
+  0%,
+  100% {
+    transform: translateX(0);
+    opacity: 0.7;
+  }
+  50% {
+    transform: translateX(8px);
+    opacity: 1;
+  }
+}
+
+.intent-hint-pulse {
+  animation: intent-hint-pulse 1.8s ease-in-out infinite;
+}
+
+/* Hide scrollbars inside horizontal chip rails and sheets */
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+/* Safe area helpers */
 .pt-safe {
-  padding-top: env(safe-area-inset-top);
+  padding-top: env(safe-area-inset-top, 0px);
+}
+
+.pb-safe {
+  padding-bottom: env(safe-area-inset-bottom, 0px);
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .intent-hint-pulse {
+    animation: none !important;
+  }
   *,
   *::before,
   *::after {
-    animation-duration: 0.01ms !important;
-    animation-iteration-count: 1 !important;
-    transition-duration: 0.01ms !important;
+    animation-duration: 0.15s !important;
+    transition-duration: 0.15s !important;
   }
 }
