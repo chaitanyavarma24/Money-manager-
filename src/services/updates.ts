@@ -2,11 +2,8 @@ import { App as CapApp } from '@capacitor/app';
 import { registerPlugin, type PluginListenerHandle } from '@capacitor/core';
 import { isNativeAndroidApp, openExternal } from './androidBridge';
 
-/**
- * The code repo is private, so CI publishes each signed APK to this public
- * releases-only repo. The app reads it to find and install updates.
- */
-export const RELEASES_REPO = 'teja-bot5/intent-releases';
+/** CI publishes a signed APK release here on every merge to main. Needs the repo to be public. */
+export const RELEASES_REPO = 'chaitanyavarma24/Money-manager-';
 export const RELEASES_PAGE = `https://github.com/${RELEASES_REPO}/releases/latest`;
 
 export interface UpdateInfo {

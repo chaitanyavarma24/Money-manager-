@@ -133,26 +133,3 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
-      - name: Check public releases token
-        id: pub
-        if: steps.version.outputs.should_release == 'true' && steps.build_apk.outputs.signed == 'true'
-        env:
-          RELEASES_TOKEN: ${{ secrets.RELEASES_TOKEN }}
-        run: |
-          if [ -n "${RELEASES_TOKEN}" ]; then echo "ok=true" >> "$GITHUB_OUTPUT"; else echo "ok=false" >> "$GITHUB_OUTPUT"; echo "RELEASES_TOKEN not set: skipping the public releases repo"; fi
-
-      # The code repo is private; phones download updates from this public, APK-only repo.
-      - name: Publish APK to public releases repo
-        if: steps.pub.outputs.ok == 'true'
-        uses: softprops/action-gh-release@v2
-        with:
-          repository: ${{ vars.RELEASES_REPO || 'teja-bot5/intent-releases' }}
-          token: ${{ secrets.RELEASES_TOKEN }}
-          tag_name: ${{ steps.version.outputs.release_tag }}
-          name: Intent ${{ steps.version.outputs.release_tag }}
-          body: |
-            ${{ github.event.head_commit.message }}
-          files: IntentSpend-*.apk
-          draft: false
-          prerelease: false
-          make_latest: true
