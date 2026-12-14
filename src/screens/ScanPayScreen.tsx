@@ -3,11 +3,13 @@ import { useCallback, useEffect, useRef, useState, type ChangeEvent } from 'reac
 import { motion, useReducedMotion } from 'motion/react';
 import { IconCircle, Pill } from '../design';
 import { useNavigation } from '../app/sheets';
-import { parseUpiQrPayload } from '../services/androidBridge';
+import { isNativeAndroidApp, parseUpiQrPayload, pickPhoneContact, tenDigitMobile } from '../services/androidBridge';
+import { useStore } from '../app/store';
 import { hapticMedium } from '../services/haptics';
 
 export function ScanPayScreen() {
   const { pop, replaceSheet, showToast } = useNavigation();
+  const { state } = useStore();
   const reduced = useReducedMotion();
 
   const videoRef = useRef<HTMLVideoElement>(null);
@@ -169,6 +171,26 @@ export function ScanPayScreen() {
     }
   };
 
+  const payContact = async () => {
+    if (!isNativeAndroidApp()) {
+      showToast('Contacts open in the Android app');
+      return;
+    }
+    const c = await pickPhoneContact();
+    if (!c) return;
+    const name = c.name || c.phone;
+    const mob = tenDigitMobile(c.phone);
+    const prior = state?.transactions.find(
+      (t) => t.upiVpa && t.title.trim().toLowerCase() === name.trim().toLowerCase()
+    )?.upiVpa;
+    stopCamera();
+    replaceSheet('pay', {
+      payeeName: name,
+      payeeVpa: prior ?? (mob ? `${mob}@upi` : ''),
+      payeeVpaGuess: !prior,
+    });
+  };
+
   const retryCamera = () => {
     if (!cameraActive) setAttempt((n) => n + 1);
   };
@@ -297,17 +319,25 @@ export function ScanPayScreen() {
         <Pill
           variant="light"
           leadingIcon="qr"
-          className="flex-1 !h-[58px] !rounded-[29px] !text-[16px]"
+          className="flex-1 !h-[56px] !rounded-[28px] !text-[15px]"
           onClick={() => fileInputRef.current?.click()}
         >
           Upload QR
         </Pill>
         <Pill
           variant="dark"
-          className="flex-1 !h-[58px] !rounded-[29px] !text-[16px] !bg-white/12"
+          leadingIcon="people"
+          className="flex-1 !h-[56px] !rounded-[28px] !text-[15px] !bg-white/12"
+          onClick={() => void payContact()}
+        >
+          Contact
+        </Pill>
+        <Pill
+          variant="dark"
+          className="flex-1 !h-[56px] !rounded-[28px] !text-[15px] !bg-white/12"
           onClick={() => setUpiInputOpen((prev) => !prev)}
         >
-          {upiInputOpen ? 'Hide input' : 'Enter UPI ID'}
+          {upiInputOpen ? 'Hide' : 'UPI ID'}
         </Pill>
       </div>
     </div>

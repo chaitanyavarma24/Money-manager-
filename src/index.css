@@ -103,6 +103,51 @@
   top: calc(var(--sheet-top, 72px) - 14px);
 }
 
+/* Most Android phones (360-412 wide, 720-820 tall after system bars): keep keypad + swipe in view */
+@media (max-height: 820px) {
+  .intent-modal-sheet {
+    top: 40px !important;
+  }
+  .intent-modal-peek {
+    top: 28px !important;
+  }
+  .intent-calc-hero {
+    margin-top: 12px !important;
+  }
+  .intent-calc-hero .intent-hero-xl {
+    font-size: 58px;
+  }
+  .intent-calc-left {
+    margin-top: 6px !important;
+  }
+  .intent-calc-quick {
+    margin-top: 8px !important;
+  }
+  .intent-calc-chips {
+    margin-top: 12px !important;
+    gap: 6px !important;
+  }
+  .intent-swipe-hint {
+    margin-top: 10px !important;
+    margin-bottom: 8px !important;
+  }
+  .intent-keypad-ops {
+    padding-bottom: 2px !important;
+  }
+  .intent-keypad-grid {
+    padding: 8px !important;
+    gap: 6px !important;
+  }
+  .intent-keypad-key {
+    height: 50px !important;
+    font-size: 26px !important;
+    border-radius: 20px !important;
+  }
+  .intent-keypad-wrap {
+    padding-bottom: 10px !important;
+  }
+}
+
 /* Keep full keypad, Worth-it deck, and modal sheets unclipped on 360x640 screens */
 @media (max-height: 700px) {
   .intent-modal-sheet {
