@@ -28,6 +28,8 @@ export interface RouteParams {
   walletSegment?: WalletSegment;
   payeeName?: string;
   payeeVpa?: string;
+  /** UPI ID is a guess (e.g. from a contact's number): show it editable */
+  payeeVpaGuess?: boolean;
   demoAmount?: number;
   demoIntent?: string;
   demoTone?: IntentDotTone;

@@ -8,6 +8,8 @@ public class MainActivity extends BridgeActivity {
     @Override
     public void onCreate(Bundle savedInstanceState) {
         registerPlugin(SmsReaderPlugin.class);
+        registerPlugin(AppUpdaterPlugin.class);
+        registerPlugin(UpiPlugin.class);
         super.onCreate(savedInstanceState);
         readRoute(getIntent());
     }

@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import {
   AmountInput,
   ChoiceChips,
@@ -9,13 +9,11 @@ import {
   GlossyCard,
   Icon,
   Pill,
-  Segmented,
   TextInput,
   parseAmount,
 } from '../design';
 import { useNavigation } from '../app/sheets';
 import { newId, useStore } from '../app/store';
-import type { WalletSegment } from '../app/routes';
 import {
   ACCOUNT_KIND_LABEL,
   accountBalance,
@@ -65,7 +63,7 @@ function DateInput({ value, onChange }: { value: string; onChange: (v: string) =
 }
 
 export function WalletScreen() {
-  const { walletSegment, setWalletSegment, openSheet, showToast } = useNavigation();
+  const { openSheet, showToast } = useNavigation();
   const { state, mutate, addTransaction, deleteTransaction } = useStore();
   const [editor, setEditor] = useState<Editor>(null);
 
@@ -82,6 +80,22 @@ export function WalletScreen() {
   const [dNote, setDNote] = useState('');
 
   const accounts = state?.accounts ?? [];
+  const carouselRef = useRef<HTMLDivElement | null>(null);
+  const [activeCard, setActiveCard] = useState(0);
+  const onCarouselScroll = () => {
+    const el = carouselRef.current;
+    const first = el?.firstElementChild as HTMLElement | null;
+    if (!el || !first) return;
+    setActiveCard(Math.round(el.scrollLeft / (first.offsetWidth + 12)));
+  };
+  let knownTotal = 0;
+  let unknownCount = 0;
+  for (const a of accounts) {
+    if (!state || a.kind === 'card') continue;
+    const b = accountBalance(state, a.id);
+    if (b === null) unknownCount += 1;
+    else knownTotal += b;
+  }
   const goals = useMemo(
     () => (state?.goals ?? []).slice().sort((a, b) => (a.status === b.status ? 0 : a.status === 'active' ? -1 : 1)),
     [state?.goals]
@@ -309,12 +323,9 @@ export function WalletScreen() {
   const dueSoon = activeBills.filter((b) => daysUntil(b.nextDueDate) <= 7);
   const dueSoonTotal = dueSoon.reduce((s, b) => s + b.amount, 0);
   const monthlyTotal = activeBills.reduce((s, b) => s + monthlyEquivalent(b), 0);
-  const dueParts = formatRupeesParts(dueSoonTotal);
 
-  const headerCta =
-    walletSegment === 'accounts' ? 'Add account' : walletSegment === 'goals' ? 'New goal' : 'Add bill';
-  const onHeaderCta = () =>
-    openEditor(walletSegment === 'accounts' ? { kind: 'account' } : walletSegment === 'goals' ? { kind: 'goal' } : { kind: 'bill' });
+  const headerCta = 'Add account';
+  const onHeaderCta = () => openEditor({ kind: 'account' });
 
   return (
     <div className="relative w-full h-full bg-[var(--bg)] text-[var(--white)] overflow-hidden flex flex-col">
@@ -329,23 +340,20 @@ export function WalletScreen() {
         </Pill>
       </div>
 
-      {/* Segment switch */}
-      <div className="px-[24px] mb-[18px] shrink-0">
-        <Segmented<WalletSegment>
-          surface="dark"
-          value={walletSegment}
-          onChange={setWalletSegment}
-          options={[
-            { value: 'accounts', label: 'Accounts' },
-            { value: 'goals', label: 'Goals' },
-            { value: 'bills', label: 'Bills' },
-          ]}
-        />
-      </div>
-
       {/* Accounts */}
-      {walletSegment === 'accounts' && (
-        <div className="overflow-y-auto no-scrollbar pb-[120px] flex-1 min-h-0">
+      <div className="px-[24px] -mt-[6px] mb-[14px] shrink-0 flex items-baseline justify-between">
+        <span className="text-[15px] text-[var(--grey)]">
+          {accounts.length} {accounts.length === 1 ? 'account' : 'accounts'}
+          {unknownCount > 0 ? ` · ${unknownCount} need a balance` : ''}
+        </span>
+        <span className="text-[17px] font-semibold tabular-nums">{formatINR(knownTotal)}</span>
+      </div>
+      {(
+        <div
+          ref={carouselRef}
+          onScroll={onCarouselScroll}
+          className="flex gap-[12px] overflow-x-auto snap-x snap-mandatory no-scrollbar px-[24px] pb-[30px] shrink-0"
+        >
           {accounts.length === 0 && (
             <CatEmptyState
               surface="dark"
@@ -363,7 +371,7 @@ export function WalletScreen() {
               const negative = bal !== null && bal < 0;
               const anchor = acc.balanceAnchor;
               return (
-                <div key={acc.id} className="mx-[24px] mb-[26px]">
+                <div key={acc.id} className="snap-center shrink-0 w-[calc(100%-28px)] max-w-[372px]">
                   <GlossyCard color={color} index={i} height={150} radius={24} overflowVisible>
                     <div className="p-[18px_20px] h-full flex flex-col justify-between">
                       <button
@@ -442,109 +450,46 @@ export function WalletScreen() {
             })}
         </div>
       )}
-
-      {/* Goals */}
-      {walletSegment === 'goals' && (
-        <div className="overflow-y-auto no-scrollbar pb-[120px] flex-1 min-h-0">
-          {goals.length === 0 ? (
-            <CatEmptyState
-              surface="dark"
-              message="Saving for something? Give it a goal."
-              actionLabel="New goal"
-              onAction={() => openEditor({ kind: 'goal' })}
+      {accounts.length > 1 && (
+        <div className="flex justify-center gap-[6px] -mt-[14px] mb-[4px] shrink-0">
+          {accounts.map((a, i) => (
+            <span
+              key={a.id}
+              className="h-[6px] rounded-full transition-all duration-300"
+              style={{ width: i === activeCard ? 18 : 6, backgroundColor: i === activeCard ? 'var(--white)' : 'var(--grey-dark)' }}
             />
-          ) : (
-            <div className="px-[24px] pb-[18px] text-[15px] text-[var(--grey)]">
-              Set aside <b className="text-[var(--white)] text-[17px]">{formatINR(goalsSaved)}</b> across{' '}
-              {goals.length} {goals.length === 1 ? 'goal' : 'goals'}
-            </div>
-          )}
-          {goals.map((goal, i) => {
-            const color = cardColor(i);
-            const pct = goalPercent(goal);
-            const done = goal.status === 'completed';
-            return (
-              <div key={goal.id} className="mx-[16px] mb-[22px]" style={{ opacity: done ? 0.7 : 1 }}>
-                <GlossyCard color={color} index={i} height={176} radius={28}>
-                  <div className="p-[18px_20px] h-full flex flex-col justify-between">
-                    <button
-                      type="button"
-                      onClick={() => openEditor({ kind: 'goal', item: goal })}
-                      className="text-left bg-transparent border-0 p-0 cursor-pointer text-inherit pr-[56px]"
-                    >
-                      <div className="flex justify-between gap-3 text-[16.5px] font-semibold">
-                        <span className="truncate">{goal.title}</span>
-                        <span className="opacity-60 font-medium shrink-0">
-                          {done ? 'done' : goal.targetDate ? `by ${shortDate(goal.targetDate)}` : `${pct}%`}
-                        </span>
-                      </div>
-                      <div className="text-[14px] opacity-60 mt-[2px] truncate">
-                        {goal.destinationLabel || 'Tap to add where it sits'}
-                      </div>
-                      <div className="text-[30px] font-bold tracking-[-0.8px] mt-[14px] leading-none tabular-nums">
-                        {formatINR(goal.savedAmount)}
-                        <span className="text-[16px] opacity-50 font-semibold"> of {formatINR(goal.targetAmount)}</span>
-                      </div>
-                    </button>
-
-                    <div className="h-[8px] rounded-[4px] overflow-hidden" style={{ backgroundColor: 'rgba(0,0,0,0.14)' }}>
-                      <div className="h-full rounded-[4px]" style={{ width: `${pct}%`, backgroundColor: 'currentColor' }} />
-                    </div>
-
-                    {!done && (
-                      <button
-                        type="button"
-                        onClick={() => {
-                          openEditor({ kind: 'goal-add', item: goal });
-                        }}
-                        aria-label={`Add money to ${goal.title}`}
-                        style={{
-                          backgroundColor: color === 'blue' ? 'var(--white)' : color === 'mint' ? 'var(--mint-ink)' : 'var(--ink)',
-                          color: color === 'blue' ? 'var(--blue)' : color === 'mint' ? 'var(--mint)' : 'var(--yellow)',
-                        }}
-                        className="intent-press absolute right-[16px] top-[58px] w-[44px] h-[44px] rounded-full grid place-items-center border-0 cursor-pointer"
-                      >
-                        <Icon name="plus" size={20} />
-                      </button>
-                    )}
-                  </div>
-                </GlossyCard>
-              </div>
-            );
-          })}
+          ))}
         </div>
       )}
 
-      {/* Bills */}
-      {walletSegment === 'bills' && (
+      {/* Bills and goals, always visible */}
+      {(
         <>
-          <div className="px-[24px] pt-[6px]">
-            <div className="text-[17px] font-medium text-[var(--grey)]">Due in next 7 days</div>
-            <div className="intent-hero !text-[46px] mt-[8px]">
-              ₹{dueParts.whole}
-              <small className="intent-hero-decimals">.{dueParts.decimals}</small>
-            </div>
-            <div className="text-[15px] text-[var(--grey)] mt-[10px]">
-              {activeBills.length === 0
-                ? 'Add rent, phone, OTT and EMIs to see them coming'
-                : `${dueSoon.length} ${dueSoon.length === 1 ? 'bill' : 'bills'} · ${formatINR(Math.round(monthlyTotal))} a month in total`}
-            </div>
-          </div>
-
-          <DockedSheet top="clamp(296px, 37.7dvh, 318px)">
+          <DockedSheet top="clamp(316px, 41dvh, 344px)">
             <div className="pb-[120px]">
-              {bills.length === 0 ? (
-                <CatEmptyState
-                  message="No bills yet"
-                  actionLabel="Add bill"
-                  onAction={() => openEditor({ kind: 'bill' })}
-                  className="pt-[24px]"
-                />
-              ) : (
-                <div className="flex justify-between px-[20px] pt-[14px] pb-[2px] text-[14px] font-semibold text-[var(--grey-2)]">
-                  <span>Upcoming</span>
-                  <span>Paid logs it for you</span>
+              <div className="flex items-center justify-between px-[20px] pt-[16px] pb-[4px]">
+                <div>
+                  <div className="intent-section-title">Bills coming up</div>
+                  <div className="text-[13.5px] text-[var(--grey-2)] mt-[2px] tabular-nums">
+                    {activeBills.length === 0
+                      ? 'Rent, phone, OTT, EMIs'
+                      : `${formatINR(dueSoonTotal)} this week · ${formatINR(Math.round(monthlyTotal), { compact: true })}/month`}
+                  </div>
                 </div>
+                <Chip active onClick={() => openEditor({ kind: 'bill' })}>
+                  <Icon name="plus" size={14} />
+                  Bill
+                </Chip>
+              </div>
+              {bills.length === 0 && (
+                <button
+                  type="button"
+                  onClick={() => openEditor({ kind: 'bill' })}
+                  className="intent-press mx-[20px] mt-[10px] w-[calc(100%-40px)] rounded-[20px] border-2 border-dashed border-[var(--grey-border)] bg-transparent p-[16px] text-left cursor-pointer"
+                >
+                  <div className="text-[15.5px] font-semibold text-[var(--ink-2)]">Add your first bill</div>
+                  <div className="text-[13.5px] text-[var(--grey-2)] mt-[2px]">You get a reminder before it’s due, and Paid logs it in one tap.</div>
+                </button>
               )}
 
               {bills.map((bill) => {
@@ -604,6 +549,60 @@ export function WalletScreen() {
                         )}
                       </div>
                     </div>
+                  </div>
+                );
+              })}
+
+              {/* Goals: smaller, last */}
+              <div className="flex items-center justify-between px-[20px] pt-[26px] pb-[6px]">
+                <div>
+                  <div className="intent-section-title">Goals</div>
+                  {goals.length > 0 && (
+                    <div className="text-[13.5px] text-[var(--grey-2)] mt-[2px] tabular-nums">{formatINR(goalsSaved)} set aside</div>
+                  )}
+                </div>
+                <Chip onClick={() => openEditor({ kind: 'goal' })}>
+                  <Icon name="plus" size={14} />
+                  Goal
+                </Chip>
+              </div>
+              {goals.length === 0 && (
+                <p className="px-[20px] text-[13.5px] text-[var(--grey-2)]">Saving for a phone or a trip? Track it here.</p>
+              )}
+              {goals.map((goal, i) => {
+                const pct = goalPercent(goal);
+                const done = goal.status === 'completed';
+                const color = cardColor(i);
+                return (
+                  <div key={goal.id} className="flex items-center gap-[14px] px-[20px] py-[10px]" style={{ opacity: done ? 0.55 : 1 }}>
+                    <button
+                      type="button"
+                      onClick={() => openEditor({ kind: 'goal', item: goal })}
+                      className="intent-press flex-1 min-w-0 bg-transparent border-0 p-0 text-left cursor-pointer"
+                    >
+                      <div className="flex items-baseline justify-between gap-[10px]">
+                        <span className="text-[16.5px] font-medium text-[var(--ink-2)] truncate">{goal.title}</span>
+                        <span className="text-[14px] text-[var(--grey-2)] tabular-nums whitespace-nowrap">
+                          {formatINR(goal.savedAmount, { compact: true })} / {formatINR(goal.targetAmount, { compact: true })}
+                        </span>
+                      </div>
+                      <div className="h-[8px] rounded-[4px] bg-[var(--soft)] mt-[8px] overflow-hidden">
+                        <div className="h-full rounded-[4px]" style={{ width: `${pct}%`, backgroundColor: CARD_BG[color] }} />
+                      </div>
+                      <div className="text-[12.5px] text-[var(--grey-2)] mt-[5px]">
+                        {done ? 'Reached' : `${pct}%${goal.targetDate ? ` · by ${shortDate(goal.targetDate)}` : ''}`}
+                      </div>
+                    </button>
+                    {!done && (
+                      <button
+                        type="button"
+                        onClick={() => openEditor({ kind: 'goal-add', item: goal })}
+                        aria-label={`Add money to ${goal.title}`}
+                        className="intent-press w-[40px] h-[40px] rounded-full bg-[var(--ink)] text-[var(--yellow)] grid place-items-center border-0 cursor-pointer shrink-0"
+                      >
+                        <Icon name="plus" size={18} />
+                      </button>
+                    )}
                   </div>
                 );
               })}

@@ -140,10 +140,10 @@ export function HomeScreen() {
         className="intent-press w-[calc(100%-32px)] mx-[16px] mt-[26px] h-[92px] rounded-[30px] bg-[var(--card)] flex items-center justify-between pl-[22px] pr-[20px] border-0 cursor-pointer text-left"
       >
         <div className="min-w-0 pr-2">
-          <div className="text-[16px] font-medium text-[var(--grey)]">
+          <div className="text-[15px] font-medium text-[var(--grey)]">
             Spent · {summary.daysLeft} {summary.daysLeft === 1 ? 'day' : 'days'} left
           </div>
-          <div className="text-[24px] font-semibold tracking-[-0.4px] text-[var(--white)] mt-[4px] tabular-nums truncate">
+          <div className="text-[clamp(20px,6.2vw,24px)] font-semibold tracking-[-0.4px] text-[var(--white)] mt-[2px] tabular-nums truncate">
             {summary.hasCap || !showSpentHero ? formatINR(summary.spent) : 'Set a budget'}{' '}
             {summary.hasCap ? (
               <span className="text-[16px] font-medium text-[var(--grey-dark)]">
@@ -153,10 +153,21 @@ export function HomeScreen() {
               <span className="text-[16px] font-medium text-[var(--grey-dark)]">{showSpentHero ? '' : '· no budget'}</span>
             )}
           </div>
+          {summary.hasCap && (
+            <div className="mt-[8px] h-[5px] w-full max-w-[170px] rounded-full bg-[var(--card-2)] overflow-hidden">
+              <div
+                className="h-full rounded-full transition-[width] duration-700"
+                style={{
+                  width: `${Math.min(100, Math.round((summary.spent / Math.max(1, summary.overallCap)) * 100))}%`,
+                  backgroundColor: summary.spent > summary.overallCap ? 'var(--coral)' : 'var(--yellow)',
+                }}
+              />
+            </div>
+          )}
         </div>
 
         {/* Live top category bubble cluster */}
-        <div className="relative w-[132px] h-[70px] shrink-0" aria-hidden="true">
+        <div className="relative w-[132px] h-[70px] shrink-0 origin-right max-[380px]:scale-[0.86]" aria-hidden="true">
           {topCategories.map((catItem, i) => {
             const bubble = BUBBLE_COLORS[i];
             const cat = categoryMap.get(catItem.categoryId);

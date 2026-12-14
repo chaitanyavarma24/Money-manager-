@@ -3,6 +3,7 @@ import { App as CapApp } from '@capacitor/app';
 import { consumeLaunchRoute, isNativeAndroidApp } from '../services/androidBridge';
 import { ensureNotificationPermission, onNotificationTap, scheduleBillReminders } from '../services/notifications';
 import { checkForUpdate } from '../services/updates';
+import { useUpdate } from './update';
 import { useNavigation } from './sheets';
 import { useStore } from './store';
 
@@ -15,6 +16,7 @@ import { useStore } from './store';
 export function useNativeLifecycle(): void {
   const nav = useNavigation();
   const { state, loading, scanSms, mutate } = useStore();
+  const { showUpdate } = useUpdate();
   const navRef = useRef(nav);
   navRef.current = nav;
   const started = useRef(false);
@@ -68,11 +70,11 @@ export function useNativeLifecycle(): void {
     }
     const t = window.setTimeout(() => {
       void checkForUpdate().then((u) => {
-        if (u.available) navRef.current.showToast(`Intent v${u.latest} is out · Settings › Update`);
+        if (u.available) showUpdate(u);
       });
     }, 4000);
     return () => window.clearTimeout(t);
-  }, [loading]);
+  }, [loading, showUpdate]);
 
   // Bill reminders follow the bills list and the setting
   const recurring = state?.recurring;

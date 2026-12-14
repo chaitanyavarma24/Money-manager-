@@ -141,3 +141,43 @@ export function openExternal(url: string): void {
   if (isNativeAndroidApp()) window.location.href = url;
   else window.open(url, '_blank', 'noopener');
 }
+
+interface UpiPluginInterface {
+  pay(o: { uri: string }): Promise<{ status: 'success' | 'pending' | 'failed' | 'cancelled' | 'unknown' | 'no-app'; raw?: string }>;
+  pickContact(): Promise<{ name?: string; phone?: string; cancelled?: boolean }>;
+}
+const Upi = registerPlugin<UpiPluginInterface>('Upi');
+
+export type UpiOutcome = 'success' | 'pending' | 'failed' | 'cancelled' | 'unknown' | 'no-app';
+
+/** Opens the "Pay with" chooser (GPay, PhonePe, Paytm...) and returns what the UPI app reported. */
+export async function payWithUpiApp(uri: string): Promise<UpiOutcome> {
+  if (!isNativeAndroidApp()) {
+    window.location.href = uri;
+    return 'unknown';
+  }
+  try {
+    return (await Upi.pay({ uri })).status;
+  } catch {
+    return 'unknown';
+  }
+}
+
+/** Phone contact picker. No contacts permission needed: Android shares only the one you pick. */
+export async function pickPhoneContact(): Promise<{ name: string; phone: string } | null> {
+  if (!isNativeAndroidApp()) return null;
+  try {
+    const r = await Upi.pickContact();
+    if (r.cancelled || !r.phone) return null;
+    return { name: r.name ?? '', phone: r.phone };
+  } catch {
+    return null;
+  }
+}
+
+/** Last 10 digits of an Indian mobile number, or null. */
+export function tenDigitMobile(phone: string): string | null {
+  const d = phone.replace(/\D/g, '');
+  const m = d.length >= 10 ? d.slice(-10) : '';
+  return /^[6-9]\d{9}$/.test(m) ? m : null;
+}

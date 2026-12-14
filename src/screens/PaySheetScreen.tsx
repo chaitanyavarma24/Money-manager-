@@ -3,6 +3,7 @@ import { animate, motion, useMotionValue, useReducedMotion } from 'motion/react'
 import { INTENT_META } from '../data/defaults';
 import {
   Chip,
+  Icon,
   IconCircle,
   Keypad,
   ModalSheet,
@@ -12,7 +13,7 @@ import {
 } from '../design';
 import { useNavigation } from '../app/sheets';
 import { useStore } from '../app/store';
-import { buildUpiPaymentUri, isNativeAndroidApp } from '../services/androidBridge';
+import { buildUpiPaymentUri, isNativeAndroidApp, payWithUpiApp, pickPhoneContact, tenDigitMobile } from '../services/androidBridge';
 import { newId } from '../app/store';
 import { personId, whatsappReminder } from '../app/domain';
 import { hapticLight } from '../services/haptics';
@@ -59,16 +60,18 @@ const PAY_MORE_INTENTS: Array<{
 interface PaySheetProps {
   payeeName?: string;
   payeeVpa?: string;
+  payeeVpaGuess?: boolean;
   demoAmount?: number;
 }
 
 export function PaySheetScreen({
   payeeName: payeeNameProp = '',
   payeeVpa: payeeVpaProp = '',
+  payeeVpaGuess = false,
   demoAmount,
 }: PaySheetProps) {
   const { pop, openSheet, triggerLoggedReveal, showToast } = useNavigation();
-  const { state, addTransaction, mutate } = useStore();
+  const { state, addTransaction, updateTransaction, deleteTransaction, mutate } = useStore();
   const [nameInput, setNameInput] = useState(payeeNameProp);
   const knownVpa = useMemo(() => {
     if (payeeVpaProp || !state || !payeeNameProp) return '';
@@ -226,7 +229,7 @@ export function PaySheetScreen({
       }));
       whatsappReminder(payeeName, evaluated.value);
     } else {
-      addTransaction(
+      const tx = addTransaction(
         {
           type: 'expense',
           amount: evaluated.value,
@@ -243,6 +246,7 @@ export function PaySheetScreen({
         (err) => showToast(err)
       );
       // Paying back a friend clears what you owed them, oldest first.
+      const debtsBefore = state?.debts ?? [];
       if (state) {
         let left = evaluated.value;
         const owed = state.debts
@@ -273,7 +277,24 @@ export function PaySheetScreen({
       }
       if (hasVpa) {
         const uri = buildUpiPaymentUri({ pa: payeeVpa, pn: payeeName, am: evaluated.value, tn: `Intent: ${intentLabel}` });
-        if (isNativeAndroidApp() || /android/i.test(navigator.userAgent)) window.location.href = uri;
+        // The UPI app tells us how it went; the bank SMS still confirms later if it says "pending".
+        void payWithUpiApp(uri).then((outcome) => {
+          if (!tx) return;
+          if (outcome === 'success') {
+            updateTransaction(tx.id, { status: 'done' });
+            showToast(`Paid ${payeeName}`);
+          } else if (outcome === 'failed' || outcome === 'cancelled' || outcome === 'no-app') {
+            deleteTransaction(tx.id);
+            mutate((prev) => ({ ...prev, debts: prev.debts.map((d) => debtsBefore.find((b) => b.id === d.id) ?? d) }));
+            showToast(
+              outcome === 'no-app'
+                ? 'No UPI app found on this phone'
+                : outcome === 'failed'
+                  ? "Payment didn't go through. Nothing was logged"
+                  : 'Payment cancelled. Nothing was logged'
+            );
+          }
+        });
       }
     }
 
@@ -335,8 +356,27 @@ export function PaySheetScreen({
                   {payeeName || 'New payment'} · {mode === 'pay' ? 'from' : 'to'}{' '}
                   {selectedAccount?.name ?? 'UPI'} ⌄
                 </button>
-                {(!payeeNameProp || (!payeeVpaProp && !knownVpa)) && (
+                {(!payeeNameProp || payeeVpaGuess || (!payeeVpaProp && !knownVpa)) && (
                   <div className="flex gap-[6px] justify-center mt-[8px] px-[18px]">
+                    {!payeeNameProp && isNativeAndroidApp() && (
+                      <button
+                        type="button"
+                        onClick={async () => {
+                          const c = await pickPhoneContact();
+                          if (!c) return;
+                          setNameInput(c.name || c.phone);
+                          const mob = tenDigitMobile(c.phone);
+                          const prior = state?.transactions.find(
+                            (t) => t.upiVpa && t.title.trim().toLowerCase() === (c.name || '').trim().toLowerCase()
+                          )?.upiVpa;
+                          setVpaInput(prior ?? (mob ? `${mob}@upi` : ''));
+                        }}
+                        aria-label="Pick a contact"
+                        className="intent-press w-[36px] h-[36px] rounded-full bg-[var(--ink)] text-[var(--white)] grid place-items-center border-0 cursor-pointer shrink-0"
+                      >
+                        <Icon name="people" size={16} />
+                      </button>
+                    )}
                     {!payeeNameProp && (
                       <input
                         value={nameInput}

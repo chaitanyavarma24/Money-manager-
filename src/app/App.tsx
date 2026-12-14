@@ -2,6 +2,7 @@ import { AnimatePresence, MotionConfig, motion, useReducedMotion } from 'motion/
 import { NavPill, Toast, toneToVar } from '../design';
 import { NavigationProvider, useNavigation } from './sheets';
 import { StoreProvider, useStore } from './store';
+import { UpdateProvider } from './update';
 import { useEffect } from 'react';
 import { useNativeLifecycle } from './native';
 import type { PushRoute, RouteParams, SheetRoute, TabRoute } from './routes';
@@ -76,6 +77,7 @@ function renderSheetScreen(route: SheetRoute, params?: RouteParams) {
         <PaySheetScreen
           payeeName={params?.payeeName}
           payeeVpa={params?.payeeVpa}
+          payeeVpaGuess={params?.payeeVpaGuess}
           demoAmount={params?.demoAmount}
         />
       );
@@ -275,7 +277,9 @@ export default function App() {
     <MotionConfig reducedMotion="user">
       <StoreProvider>
         <NavigationProvider>
+          <UpdateProvider>
           <AppShell />
+          </UpdateProvider>
         </NavigationProvider>
       </StoreProvider>
     </MotionConfig>

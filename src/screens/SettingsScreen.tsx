@@ -8,7 +8,8 @@ import { exportBackup, readBackup } from '../services/backup';
 import { isNativeAndroidApp, smsPermissionGranted } from '../services/androidBridge';
 import { ensureNotificationPermission } from '../services/notifications';
 import { formatINR } from '../utils/financeIntelligence';
-import { checkForUpdate, openUpdate, type UpdateInfo } from '../services/updates';
+import { checkForUpdate, type UpdateInfo } from '../services/updates';
+import { useUpdate } from '../app/update';
 import type { IntentSpendStoreState } from '../types/finance';
 
 
@@ -34,6 +35,7 @@ export function SettingsScreen() {
   const [smsOn, setSmsOn] = useState<boolean | null>(null);
   const [update, setUpdate] = useState<UpdateInfo | null>(null);
   const [checking, setChecking] = useState(false);
+  const { showUpdate } = useUpdate();
   const [savingsOpen, setSavingsOpen] = useState(false);
   const [draft, setDraft] = useState('');
   const [freshOpen, setFreshOpen] = useState(false);
@@ -47,14 +49,14 @@ export function SettingsScreen() {
 
   const onVersionTap = async () => {
     if (update?.available) {
-      openUpdate(update);
+      showUpdate(update);
       return;
     }
     setChecking(true);
     const res = await checkForUpdate();
     setChecking(false);
     setUpdate(res);
-    if (res.available) showToast(`v${res.latest} is ready. Tap again to install`);
+    if (res.available) showUpdate(res);
     else showToast(res.error ?? "You're on the latest version");
   };
 
