@@ -83,12 +83,30 @@ export function daysUntil(ymd: string, now = new Date()): number {
   return Math.round((due - today) / 86_400_000);
 }
 
+/** Next due date. Month-end bills stay on the last day (31 Jan -> 28 Feb -> 31 Mar), never spill over. */
 export function advanceDueDate(rule: RecurringExpense): string {
-  const d = new Date(`${rule.nextDueDate}T00:00:00`);
-  if (rule.cadence === 'weekly') d.setDate(d.getDate() + 7);
-  else if (rule.cadence === 'yearly') d.setFullYear(d.getFullYear() + 1);
-  else d.setMonth(d.getMonth() + 1);
-  return toLocalYmd(d);
+  const [y, m, d] = rule.nextDueDate.split('-').map(Number);
+  const anchorDay = rule.dayOfMonth ?? d;
+  const lastDay = (yy: number, mm: number) => new Date(yy, mm + 1, 0).getDate(); // mm is 0-based
+  let ny = y;
+  let nm = m - 1;
+  let nd = d;
+  if (rule.cadence === 'weekly') {
+    const x = new Date(y, m - 1, d + 7);
+    return toLocalYmd(x);
+  }
+  if (rule.cadence === 'yearly') {
+    ny = y + 1;
+    nd = Math.min(anchorDay, lastDay(ny, nm));
+  } else {
+    nm += 1;
+    if (nm > 11) {
+      nm = 0;
+      ny += 1;
+    }
+    nd = Math.min(anchorDay, lastDay(ny, nm));
+  }
+  return `${ny}-${String(nm + 1).padStart(2, '0')}-${String(nd).padStart(2, '0')}`;
 }
 
 export function monthlyEquivalent(rule: RecurringExpense): number {

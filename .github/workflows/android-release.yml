@@ -39,6 +39,9 @@ jobs:
       - name: Run TypeScript Validation
         run: npm run lint
 
+      - name: Run logic and data tests
+        run: npm test
+
       - name: Build Production Web Bundle
         run: npm run build
 

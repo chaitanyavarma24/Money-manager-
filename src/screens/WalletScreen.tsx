@@ -261,6 +261,7 @@ export function WalletScreen() {
       isPlanned: true,
       cadence: dCadence,
       nextDueDate: dDate,
+      dayOfMonth: Number(dDate.slice(8, 10)),
       remindDaysBefore: item?.remindDaysBefore ?? 2,
       isActive: item?.isActive ?? true,
     };
