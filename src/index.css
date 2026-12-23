@@ -150,6 +150,11 @@
 
 /* Keep full keypad, Worth-it deck, and modal sheets unclipped on 360x640 screens */
 @media (max-height: 700px) {
+  /* 640px-tall phones: drop the helper rows so the full keypad and swipe fit */
+  .intent-calc-left,
+  .intent-calc-quick {
+    display: none !important;
+  }
   .intent-modal-sheet {
     top: 18px !important;
   }
@@ -189,9 +194,9 @@
     gap: 5px !important;
   }
   .intent-keypad-key {
-    height: 44px !important;
-    font-size: 24px !important;
-    border-radius: 18px !important;
+    height: 42px !important;
+    font-size: 23px !important;
+    border-radius: 16px !important;
   }
   .intent-keypad-wrap {
     padding-bottom: 8px !important;

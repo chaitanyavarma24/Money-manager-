@@ -134,6 +134,8 @@ function AppShell() {
             ease: SHEET_EASE,
           }}
           className="absolute inset-0 overflow-hidden bg-[var(--bg)]"
+          // Layers under a pushed screen or sheet can't be tapped or focused (TalkBack, keyboard).
+          inert={hasPush || hasSheet}
         >
           <AnimatePresence mode="wait">
             <motion.div
@@ -186,6 +188,7 @@ function AppShell() {
                 }}
                 style={{ zIndex: 20 + idx }}
                 className="absolute inset-0 bg-[var(--bg)] overflow-hidden"
+                inert={isCoveredByPush || hasSheet}
               >
                 {renderPushScreen(entry.route, entry.params)}
               </motion.div>
@@ -215,6 +218,7 @@ function AppShell() {
                 }}
                 style={{ zIndex: 40 + idx }}
                 className="absolute inset-0 overflow-hidden"
+                inert={!isTopSheet}
               >
                 {renderSheetScreen(entry.route, entry.params)}
               </motion.div>

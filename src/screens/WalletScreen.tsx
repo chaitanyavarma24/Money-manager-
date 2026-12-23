@@ -29,7 +29,7 @@ import {
 } from '../app/domain';
 import { CatEmptyState, formatRupeesParts } from './ScreenFrame';
 import { formatINR } from '../utils/financeIntelligence';
-import { getShortCategoryName, toLocalYmd } from '../utils/financeHelpers';
+import { getShortCategoryName, guessCategoryForMerchant, toLocalYmd } from '../utils/financeHelpers';
 import type {
   PaymentAccount,
   PaymentKind,
@@ -78,6 +78,7 @@ export function WalletScreen() {
   const [dAccountId, setDAccountId] = useState('');
   const [dCategoryId, setDCategoryId] = useState('');
   const [dNote, setDNote] = useState('');
+  const [catTouched, setCatTouched] = useState(false);
 
   const accounts = state?.accounts ?? [];
   const carouselRef = useRef<HTMLDivElement | null>(null);
@@ -113,7 +114,10 @@ export function WalletScreen() {
     setDCadence('monthly');
     setDKind('bank');
     setDAccountId(accounts[0]?.id ?? '');
-    setDCategoryId(expenseCategories[0]?.id ?? '');
+    setCatTouched(false);
+    setDCategoryId(
+      expenseCategories.find((c) => c.id === 'cat-utilities')?.id ?? expenseCategories[0]?.id ?? ''
+    );
     if (next.kind === 'account' && next.item) {
       setDName(next.item.name);
       setDKind(next.item.kind);
@@ -138,6 +142,7 @@ export function WalletScreen() {
         setDDate(next.item.nextDueDate);
         setDAccountId(next.item.accountId);
         setDCategoryId(next.item.categoryId);
+        setCatTouched(true);
       }
     }
     setEditor(next);
@@ -383,7 +388,7 @@ export function WalletScreen() {
                         <div className="flex justify-between gap-3 text-[17px] font-medium">
                           <span className="truncate">
                             {acc.name}
-                            <span className="opacity-55"> · {ACCOUNT_KIND_LABEL[acc.kind]}</span>
+                            <span className="opacity-55 max-[380px]:hidden"> · {ACCOUNT_KIND_LABEL[acc.kind]}</span>
                           </span>
                           <span className="shrink-0">{accountTag(acc)}</span>
                         </div>
@@ -729,7 +734,19 @@ export function WalletScreen() {
         topOffset={64}
       >
         <Field label="Bill">
-          <TextInput value={dName} onChange={setDName} placeholder="Room rent" autoFocus={!editor?.item} />
+          <TextInput
+            value={dName}
+            onChange={(v) => {
+              setDName(v);
+              // Pick the obvious category from the name (rent -> Housing) until the user chooses one.
+              if (!catTouched && v.trim().length > 2) {
+                const g = guessCategoryForMerchant(v, 'expense', state?.categories ?? []);
+                if (g && g.id !== 'cat-groceries') setDCategoryId(g.id);
+              }
+            }}
+            placeholder="Room rent"
+            autoFocus={!editor?.item}
+          />
         </Field>
         <Field label="Amount">
           <AmountInput value={dAmount} onChange={setDAmount} />
@@ -758,7 +775,10 @@ export function WalletScreen() {
         <Field label="Category">
           <ChoiceChips<string>
             value={dCategoryId}
-            onChange={setDCategoryId}
+            onChange={(v) => {
+              setCatTouched(true);
+              setDCategoryId(v);
+            }}
             options={expenseCategories.map((c) => ({ value: c.id, label: getShortCategoryName(c) }))}
           />
         </Field>

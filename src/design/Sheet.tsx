@@ -152,7 +152,7 @@ export function ModalSheet({
             if (!draggedRef.current) onClose();
           }}
           aria-label="Close sheet"
-          className="w-full pt-[10px] pb-[8px] bg-transparent border-0 cursor-grab active:cursor-grabbing shrink-0 touch-none"
+          className="w-full pt-[12px] pb-[14px] min-h-[34px] bg-transparent border-0 cursor-grab active:cursor-grabbing shrink-0 touch-none"
         >
           <span className="block w-[38px] h-[5px] rounded-[3px] bg-[var(--handle)] mx-auto" />
         </button>

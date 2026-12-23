@@ -168,7 +168,7 @@ export function LedgerScreen() {
           onChange={(e) => setQuery(e.target.value)}
           placeholder="Search Swiggy, food, impulsive…"
           aria-label="Search transactions"
-          className="flex-1 min-w-0 bg-transparent border-0 outline-none text-[16px] text-[var(--white)] placeholder:text-[var(--grey)]"
+          className="flex-1 min-w-0 h-full bg-transparent border-0 outline-none text-[16px] text-[var(--white)] placeholder:text-[var(--grey)]"
         />
         {query && (
           <button

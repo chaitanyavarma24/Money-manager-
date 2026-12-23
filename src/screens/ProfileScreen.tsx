@@ -115,7 +115,7 @@ export function ProfileScreen() {
           <button
             type="button"
             onClick={() => push('settings')}
-            className="intent-press text-[14.5px] font-semibold text-[var(--grey-2)] bg-transparent border-0 cursor-pointer"
+            className="intent-press min-h-[36px] px-[4px] text-[14.5px] font-semibold text-[var(--grey-2)] bg-transparent border-0 cursor-pointer"
           >
             All settings ›
           </button>

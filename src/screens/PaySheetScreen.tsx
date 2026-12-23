@@ -351,7 +351,7 @@ export function PaySheetScreen({
                 <button
                   type="button"
                   onClick={() => setPickerOpen((p) => (p === 'account' ? null : 'account'))}
-                  className="intent-press bg-transparent border-0 text-[15px] font-medium text-[var(--grey-icon)] cursor-pointer"
+                  className="intent-press min-h-[36px] px-[4px] bg-transparent border-0 text-[15px] font-medium text-[var(--grey-icon)] cursor-pointer"
                 >
                   {payeeName || 'New payment'} · {mode === 'pay' ? 'from' : 'to'}{' '}
                   {selectedAccount?.name ?? 'UPI'} ⌄
