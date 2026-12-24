@@ -274,7 +274,7 @@ export function ScanPayScreen() {
               transition={{ duration: 1.6, repeat: Infinity, repeatType: 'reverse', ease: 'easeInOut' }}
               style={{
                 backgroundColor: 'var(--mint)',
-                boxShadow: '0 0 18px 2px rgba(55, 255, 196, 0.7)',
+                boxShadow: '0 0 12px 1px rgba(94, 221, 178, 0.45)',
               }}
               className="absolute left-[24px] right-[24px] top-[8%] h-[3px] rounded-[2px]"
             />

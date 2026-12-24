@@ -70,7 +70,7 @@ export function ProfileScreen() {
 
       <div className="text-center mt-[20px] px-[24px]">
         <div className="flex justify-center">
-          <Avatar seed={0} size={104} ring="card" />
+          <Avatar name={name || 'Me'} seed={0} size={104} ring="card" />
         </div>
         <button
           type="button"

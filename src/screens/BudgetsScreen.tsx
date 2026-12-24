@@ -7,6 +7,7 @@ import type { BudgetRule } from '../types/finance';
 import { computeMonthlyAnalytics, formatINR, getMonthKey } from '../utils/financeIntelligence';
 import { getShortCategoryName, leftThisMonth } from '../utils/financeHelpers';
 import { CatEmptyState, DarkHeader, useHeroRoll } from './ScreenFrame';
+import { SHEET_DOT_COLORS } from './insights/donut';
 
 const WARN_OPTIONS = [70, 80, 90] as const;
 
@@ -237,7 +238,7 @@ export function BudgetsScreen() {
                   </span>
                   <span className="text-[13px] text-[var(--grey-2)]">spent this month</span>
                 </div>
-                {uncapped.map((c) => {
+                {uncapped.map((c, rank) => {
                   // suggest the next round ₹500 above this month's spend
                   const suggest = Math.max(500, Math.ceil((c.amount * 1.1) / 500) * 500);
                   return (
@@ -247,7 +248,7 @@ export function BudgetsScreen() {
                       onClick={() => openEditorForRule(undefined, c.categoryId, suggest)}
                       className="intent-press w-full flex items-center gap-[12px] px-[20px] min-h-[56px] bg-transparent border-0 cursor-pointer text-left"
                     >
-                      <span className="w-[10px] h-[10px] rounded-full shrink-0" style={{ backgroundColor: c.colorHex }} />
+                      <span className="w-[10px] h-[10px] rounded-full shrink-0" style={{ backgroundColor: SHEET_DOT_COLORS[rank % SHEET_DOT_COLORS.length] }} />
                       <span className="flex-1 min-w-0 truncate text-[16px] font-medium text-[var(--ink-3)]">
                         {getShortCategoryName(categoryMap.get(c.categoryId)) || c.name}
                       </span>

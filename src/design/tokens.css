@@ -37,24 +37,24 @@
   --ink-muted: #55555A;
   --ink-chip: #6B6B70;
   --grey: #8E8E93;
-  --grey-2: #A0A0A5;
+  --grey-2: #8E8E94;
   --grey-dark: #6B6B6F;
   --grey-icon: #8A8A8F;
-  --grey-hint: #C2C2C7;
+  --grey-hint: #B2B2B8;
   --grey-border: #D8D8DC;
   --grey-bar: #C9C9CE;
   --white: #FFFFFF;
   --mint-ink: #0B3B2E;
-  --tag-bg: #FFF6B8;
-  --tag-ink: #6B5E00;
+  --tag-bg: #F1F1F3;
+  --tag-ink: #6B6B70;
   --bell: #BDBDC2;
   --dark-chip-text: #C7C7CC;
 
   /* Semantic & Card Accents (only yellow, mint, blue, coral dots, danger bar, positive) */
-  --yellow: #FCF147;
-  --mint: #37FFC4;
-  --blue: #26ABF0;
-  --coral: #FF6B57;
+  --yellow: #F7E14C;
+  --mint: #5EDDB2;
+  --blue: #5BA8E0;
+  --coral: #EE7462;
   --danger: #E5484D;
   --positive: #1FA846;
 

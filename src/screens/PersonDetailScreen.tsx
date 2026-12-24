@@ -99,7 +99,7 @@ export function PersonDetailScreen({ personId }: { personId?: string }) {
 
       <div className="text-center px-[24px] pt-[18px]">
         <div className="flex justify-center">
-          <Avatar seed={person.seed} size={86} ring="card" />
+          <Avatar name={person.name} seed={person.seed} size={86} ring="card" />
         </div>
         <div className="text-[15px] font-medium text-[var(--grey)] mt-[12px]">
           {net > 0 ? `${firstName(person.name)} owes you` : net < 0 ? 'You owe' : 'All settled'}

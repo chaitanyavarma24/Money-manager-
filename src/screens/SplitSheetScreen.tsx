@@ -222,7 +222,7 @@ export function SplitSheetScreen({ personId, transactionId }: { personId?: strin
             return (
               <div key={c.id} className="w-[62px] shrink-0 text-center">
                 <div className="flex justify-center">
-                  <Avatar seed={c.seed} size={56} ring={isSel ? 'dark' : 'none'} dimmed={!isSel} onClick={() => toggle(c.id)} ariaLabel={`Toggle ${c.name}`} />
+                  <Avatar name={c.name} seed={c.seed} size={56} ring={isSel ? 'dark' : 'none'} dimmed={!isSel} onClick={() => toggle(c.id)} ariaLabel={`Toggle ${c.name}`} />
                 </div>
                 <div className={`text-[13px] font-semibold mt-[7px] truncate ${isSel ? 'text-[var(--ink)]' : 'text-[var(--grey-2)]'}`}>
                   {firstName(c.name)}
@@ -320,9 +320,14 @@ export function SplitSheetScreen({ personId, transactionId }: { personId?: strin
         </div>
 
         <div className="mt-auto px-[14px] pt-[18px] pb-[28px]">
-          <div style={{ opacity: canSave ? 1 : 0.4, pointerEvents: canSave ? 'auto' : 'none' }}>
-            <SwipeToConfirm label={canSave ? 'Swipe to save split' : 'Add total and people'} onConfirm={save} />
-          </div>
+          {canSave ? (
+            <SwipeToConfirm label="Swipe to save split" onConfirm={save} />
+          ) : (
+            // Not ready yet: a quiet hint, not a greyed-out slider that looks broken
+            <div className="h-[62px] rounded-full bg-[var(--soft)] grid place-items-center text-[15px] font-medium text-[var(--grey-2)]">
+              Add a total and pick who was with you
+            </div>
+          )}
         </div>
       </div>
     </ModalSheet>

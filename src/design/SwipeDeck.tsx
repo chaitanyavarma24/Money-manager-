@@ -60,7 +60,7 @@ export function SwipeDeck({ cards, currentIndex, onDecide }: SwipeDeckProps) {
   const fillLeft = useTransform(progress, (p) => (p > 0 ? '50%' : `${50 + p * 50}%`));
   const fillBg = useTransform(progress, (p) =>
     p > 0
-      ? 'linear-gradient(90deg, rgba(252,241,71,0), rgba(252,241,71,0.35))'
+      ? 'linear-gradient(90deg, rgba(247,225,76,0), rgba(247,225,76,0.35))'
       : 'linear-gradient(270deg, rgba(255,255,255,0), rgba(255,255,255,0.14))'
   );
 

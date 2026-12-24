@@ -9,6 +9,7 @@ import {
   findUpcomingBillWithinDays,
   formatClockTime,
   formatCompactCap,
+  getShortCategoryName,
   getTransactionSourceLabel,
   leftThisMonth,
   mapCategoryToIcon,
@@ -16,11 +17,6 @@ import {
 } from '../utils/financeHelpers';
 import { CatEmptyState, formatRupeesParts, useHeroRoll } from './ScreenFrame';
 
-const BUBBLE_COLORS = [
-  { bg: 'var(--yellow)', fg: 'var(--ink)', size: 44, pos: 'left-[8px] top-[16px]', iconSize: 20 },
-  { bg: 'var(--mint)', fg: 'var(--ink)', size: 38, pos: 'left-[46px] top-[-2px]', iconSize: 17 },
-  { bg: 'var(--blue)', fg: 'var(--white)', size: 36, pos: 'left-[66px] top-[30px]', iconSize: 16 },
-] as const;
 
 export function HomeScreen() {
   const { push, openSheet, showToast, resetToTab, setWalletSegment } = useNavigation();
@@ -72,8 +68,7 @@ export function HomeScreen() {
     [state]
   );
 
-  const topCategories = analytics?.categoryBreakdown.slice(0, 3) ?? [];
-  const extraCategoriesCount = Math.max(0, (analytics?.categoryBreakdown.length ?? 0) - 3);
+  const topCategories = analytics?.categoryBreakdown.slice(0, 1) ?? [];
 
   const handleBellTap = () => {
     const parts: string[] = [];
@@ -90,6 +85,7 @@ export function HomeScreen() {
         className="flex items-center justify-between px-[24px]"
       >
         <Avatar
+          name={state?.preferences.userName?.trim() || 'Me'}
           seed={0}
           size={48}
           onClick={() => push('profile')}
@@ -173,37 +169,18 @@ export function HomeScreen() {
           )}
         </div>
 
-        {/* Live top category bubble cluster */}
-        <div className="relative w-[132px] h-[70px] shrink-0 origin-right max-[380px]:scale-[0.86]" aria-hidden="true">
-          {topCategories.map((catItem, i) => {
-            const bubble = BUBBLE_COLORS[i];
-            const cat = categoryMap.get(catItem.categoryId);
-            const iconName = mapCategoryToIcon(cat);
-            return (
-              <span
-                key={catItem.categoryId}
-                className={`absolute ${bubble.pos} rounded-full grid place-items-center`}
-                style={{
-                  width: bubble.size,
-                  height: bubble.size,
-                  backgroundColor: bubble.bg,
-                  color: bubble.fg,
-                  boxShadow: '0 0 0 3px var(--card)',
-                }}
-              >
-                <Icon name={iconName} size={bubble.iconSize} />
-              </span>
-            );
-          })}
-          {extraCategoriesCount > 0 && (
-            <span
-              className="absolute right-0 top-[12px] w-[40px] h-[40px] rounded-full bg-[var(--light-pill)] text-[var(--ink)] grid place-items-center text-[13px] font-bold"
-              style={{ boxShadow: '0 0 0 3px var(--card)' }}
-            >
-              +{extraCategoriesCount}
-            </span>
-          )}
-        </div>
+        {/* Where most of it went: one calm line instead of a bubble cluster */}
+        {topCategories[0] && summary.spent > 0 && (
+          <div className="shrink-0 text-right max-w-[120px]" aria-hidden="true">
+            <div className="text-[12.5px] text-[var(--grey-dark)]">Most on</div>
+            <div className="text-[16px] font-semibold text-[var(--white)] truncate">
+              {getShortCategoryName(categoryMap.get(topCategories[0].categoryId)) || topCategories[0].name}
+            </div>
+            <div className="text-[12.5px] text-[var(--grey-2)] tabular-nums">
+              {Math.round((topCategories[0].amount / Math.max(1, summary.spent)) * 100)}% of spend
+            </div>
+          </div>
+        )}
       </button>
 
       {/* Docked White Sheet: Transactions (drag up past 60px -> Ledger) */}

@@ -64,17 +64,6 @@ export function GlossyCard({
       }}
       className="relative w-full"
     >
-      {/* Same-colour blurred glow 20px below card */}
-      <div
-        aria-hidden="true"
-        className="absolute left-[16px] right-[16px] bottom-[-20px] h-[44px] rounded-[30px] pointer-events-none"
-        style={{
-          backgroundColor: bgVar,
-          filter: 'blur(24px)',
-          opacity: 0.34,
-        }}
-      />
-
       {/* Solid coloured face with two translucent white circles on the right */}
       <div
         className={`relative w-full h-full ${overflowVisible ? 'overflow-visible' : 'overflow-hidden'}`}

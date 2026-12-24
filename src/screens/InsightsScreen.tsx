@@ -85,14 +85,15 @@ export function InsightsScreen() {
 
   const slices = useMemo(
     () => {
-      const expenseCats = (state?.categories ?? []).filter((c) => c.type === 'expense').map((c) => c.id);
+      // By rank: the biggest slice always gets the one accent, the rest stay quiet
+      const ranked = (analytics?.categoryBreakdown ?? []).map((c) => c.categoryId);
       const colorOf = (id: string) => {
-        const i = expenseCats.indexOf(id);
-        return SLICE_COLORS[(i < 0 ? 0 : i) % SLICE_COLORS.length];
+        const i = ranked.indexOf(id);
+        return SLICE_COLORS[(i < 0 ? ranked.length : i) % SLICE_COLORS.length];
       };
       return toSlices(analytics?.categoryBreakdown ?? [], (id) => getShortCategoryName(catMap.get(id)), 6, colorOf);
     },
-    [analytics, catMap, state?.categories]
+    [analytics, catMap]
   );
   const total = analytics?.expenses ?? 0;
   const hasExpenses = total > 0;

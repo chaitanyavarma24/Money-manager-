@@ -1,7 +1,10 @@
 /** Shared donut geometry for the small Insights donut and the full-screen breakdown. */
 
 // Hex (not CSS vars) so colours can animate between states.
-export const SLICE_COLORS = ['#FCF147', '#37FFC4', '#26ABF0', '#FF6B57', '#C9B8FF', '#FFB86B', '#EDEDED', '#7FD1FF', '#B6F36B'] as const;
+// One accent (yellow) for the biggest slice, then calm neutrals: reads premium, not like a toy.
+export const SLICE_COLORS = ['#F7E14C', '#E8E8EA', '#B9C2CC', '#8F99A5', '#D6CFBE', '#6F7882', '#C9C9CE', '#A79F8E', '#5E656E'] as const;
+/** Same idea for dots on the white sheets, where the light greys would vanish. */
+export const SHEET_DOT_COLORS = ['#E5C931', '#5E656E', '#8F99A5', '#A79F8E', '#6F7882', '#B9C2CC'] as const;
 export const OTHER_COLOR = '#8E8E93';
 export const DIM_COLOR = '#343437';
 

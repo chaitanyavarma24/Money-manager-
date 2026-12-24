@@ -27,7 +27,26 @@ const SKIN_VARS = [
   'var(--av-skin-5)',
 ];
 
+/** Muted, paper-like tones: calm on both the dark screens and the white sheets. */
+const MONO_BG = ['#E9E4D8', '#DCE6DF', '#DCE3EC', '#ECDFE2', '#E4E0EE', '#E6E3D6'];
+
+function initials(name: string): string {
+  const parts = name.trim().split(/\s+/).filter(Boolean);
+  if (!parts.length) return '?';
+  const first = [...parts[0]][0] ?? '';
+  const last = parts.length > 1 ? [...parts[parts.length - 1]][0] ?? '' : '';
+  return (first + last).toUpperCase();
+}
+
+function nameSeed(name: string): number {
+  let h = 0;
+  for (const ch of name.trim().toLowerCase()) h = (h * 31 + ch.charCodeAt(0)) | 0;
+  return Math.abs(h);
+}
+
 interface AvatarProps {
+  /** Person's name: shown as initials. Without it the old illustrated face is drawn. */
+  name?: string;
   seed?: number;
   size?: number;
   intentDot?: IntentDotTone;
@@ -39,6 +58,7 @@ interface AvatarProps {
 }
 
 export function Avatar({
+  name,
   seed = 0,
   size = 46,
   intentDot,
@@ -71,6 +91,21 @@ export function Avatar({
         onClick ? 'intent-press cursor-pointer' : ''
       } ${className}`}
     >
+      {name !== undefined ? (
+        <span
+          aria-hidden="true"
+          className="block rounded-full grid place-items-center font-semibold tracking-[-0.02em] select-none"
+          style={{
+            width: size,
+            height: size,
+            background: MONO_BG[nameSeed(name) % MONO_BG.length],
+            color: '#1B1B1B',
+            fontSize: Math.round(size * (initials(name).length > 1 ? 0.36 : 0.42)),
+          }}
+        >
+          {initials(name)}
+        </span>
+      ) : (
       <svg viewBox="0 0 52 52" width={size} height={size} className="block rounded-full">
         <circle cx="26" cy="26" r="26" fill={BG_VARS[idx]} />
         <path d="M12 52c1-9 7-13 14-13s13 4 14 13Z" fill="var(--ink)" />
@@ -104,6 +139,7 @@ export function Avatar({
           strokeLinecap="round"
         />
       </svg>
+      )}
       {intentDot && (
         <span
           aria-hidden="true"

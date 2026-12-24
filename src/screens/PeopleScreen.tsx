@@ -55,7 +55,7 @@ export function PeopleScreen() {
               onClick={() => push('person-detail', { personId: person.id })}
               className="intent-press flex flex-col items-center bg-transparent border-0 p-0 cursor-pointer min-w-0"
             >
-              <Avatar seed={person.seed} size={86} />
+              <Avatar name={person.name} seed={person.seed} size={86} />
               <div className="text-[17px] font-semibold text-[var(--white)] mt-[9px] leading-tight truncate max-w-full px-1">
                 {firstName(person.name)}
               </div>
@@ -140,7 +140,7 @@ export function PeopleScreen() {
                   onClick={() => push('person-detail', { personId: person.id })}
                   className="intent-press flex-1 min-w-0 flex items-center gap-[14px] bg-transparent border-0 p-0 text-left cursor-pointer"
                 >
-                  <Avatar seed={person.seed} size={46} intentDot={personTone(person.net)} />
+                  <Avatar name={person.name} seed={person.seed} size={46} intentDot={personTone(person.net)} />
                   <div className="flex-1 min-w-0">
                     <div className="text-[17px] font-medium text-[var(--ink-2)] truncate">
                       {person.name}
