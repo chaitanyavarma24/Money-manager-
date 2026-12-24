@@ -61,5 +61,10 @@
             <action android:name="android.intent.action.VIEW" />
             <data android:scheme="upi" />
         </intent>
+        <!-- GPay, PhonePe, Paytm register upi://pay with the host, so ask for that too -->
+        <intent>
+            <action android:name="android.intent.action.VIEW" />
+            <data android:scheme="upi" android:host="pay" />
+        </intent>
     </queries>
 </manifest>
