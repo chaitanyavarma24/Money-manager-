@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import { INTENT_META, INTENT_ORDER } from '../data/defaults';
-import { Chip, DockedSheet, Icon, Pill, Row } from '../design';
+import { Chip, DockedSheet, Icon, Pill, Row, tagText } from '../design';
 import { useNavigation } from '../app/sheets';
 import { useStore } from '../app/store';
 import type { IntentType, PaymentKind, TransactionType } from '../types/finance';
@@ -343,7 +343,7 @@ export function LedgerScreen() {
                       const idx = runningRowIdx++;
                       const cat = categoryMap.get(tx.categoryId);
                       const acc = accountMap.get(tx.accountId);
-                      const intentLabel = INTENT_META[tx.intent]?.shortLabel ?? tx.intent;
+                      const intentLabel = tagText(tx.intent, tx.reason);
                       const subtitleParts = [
                         formatClockTime(tx.date),
                         acc?.name ?? getTransactionSourceLabel(tx),

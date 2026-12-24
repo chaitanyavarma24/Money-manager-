@@ -320,9 +320,13 @@ export function SplitSheetScreen({ personId, transactionId }: { personId?: strin
         </div>
 
         <div className="mt-auto px-[14px] pt-[18px] pb-[28px]">
-          <div style={{ opacity: canSave ? 1 : 0.4, pointerEvents: canSave ? 'auto' : 'none' }}>
-            <SwipeToConfirm label={canSave ? 'Swipe to save split' : 'Add total and people'} onConfirm={save} />
-          </div>
+          {canSave ? (
+            <SwipeToConfirm label="Swipe to save split" onConfirm={save} />
+          ) : (
+            <div className="h-[62px] rounded-full bg-[var(--soft)] grid place-items-center text-[15px] font-medium text-[var(--grey-2)]">
+              Add a total and pick who was with you
+            </div>
+          )}
         </div>
       </div>
     </ModalSheet>

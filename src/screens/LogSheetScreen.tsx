@@ -9,6 +9,8 @@ import {
   Segmented,
   SheetSwipeConfirm,
   type KeypadOperator,
+  IntentChips,
+  tagText,
 } from '../design';
 import { useNavigation } from '../app/sheets';
 import { useStore } from '../app/store';
@@ -31,27 +33,6 @@ import {
 } from '../utils/financeHelpers';
 import { getMonthKey } from '../utils/financeIntelligence';
 import { formatRupeesParts } from './ScreenFrame';
-
-const PRIMARY_EXPENSE_INTENTS: Array<{
-  id: IntentType;
-  label: string;
-  dot?: 'mint' | 'yellow' | 'coral';
-}> = [
-  { id: 'planned', label: 'Planned' },
-  { id: 'necessity', label: 'Necessity', dot: 'mint' },
-  { id: 'convenience', label: 'Convenience', dot: 'yellow' },
-  { id: 'impulsive', label: 'Impulsive', dot: 'coral' },
-];
-
-const EXTRA_EXPENSE_INTENTS: Array<{
-  id: IntentType;
-  label: string;
-  dot: 'blue' | 'yellow' | 'coral';
-}> = [
-  { id: 'social', label: 'Social', dot: 'blue' },
-  { id: 'optional', label: 'Optional', dot: 'yellow' },
-  { id: 'regrettable', label: 'Regrettable', dot: 'coral' },
-];
 
 export function LogSheetScreen({ transactionId }: { transactionId?: string }) {
   const { pop, openSheet, triggerLoggedReveal, showToast, logDraft, setLogDraft } = useNavigation();
@@ -108,9 +89,7 @@ export function LogSheetScreen({ transactionId }: { transactionId?: string }) {
   );
 
   const [pickerOpen, setPickerOpen] = useState<'details' | 'category' | null>(null);
-  const [showMoreIntents, setShowMoreIntents] = useState<boolean>(() =>
-    EXTRA_EXPENSE_INTENTS.some((e) => e.id === (editingTx?.intent ?? logDraft?.intent))
-  );
+  const [reason, setReason] = useState<string>(() => editingTx?.reason ?? '');
   const [popScale, setPopScale] = useState(false);
   const shakeX = useMotionValue(0);
 
@@ -269,7 +248,7 @@ export function LogSheetScreen({ transactionId }: { transactionId?: string }) {
       (kind === 'income' ? getShortCategoryName(cat) : getShortCategoryName(cat) || 'Payment');
     const finalIntent: IntentType = kind === 'income' ? 'planned' : intent;
     const shortCat = getShortCategoryName(cat);
-    const intentLabel = INTENT_META[finalIntent]?.shortLabel ?? finalIntent;
+    const intentLabel = tagText(finalIntent, kind === 'expense' ? reason : undefined);
 
     let savedTx = editingTx;
     if (editingTx) {
@@ -280,6 +259,7 @@ export function LogSheetScreen({ transactionId }: { transactionId?: string }) {
         categoryId: finalCatId,
         accountId: finalAccId,
         intent: finalIntent,
+        reason: kind === 'expense' ? reason.trim() || undefined : undefined,
       });
       savedTx = {
         ...editingTx,
@@ -299,6 +279,7 @@ export function LogSheetScreen({ transactionId }: { transactionId?: string }) {
           categoryId: finalCatId,
           accountId: finalAccId,
           intent: finalIntent,
+          reason: kind === 'expense' ? reason : undefined,
           source: 'manual',
         },
         (err) => showToast(err)
@@ -387,6 +368,14 @@ export function LogSheetScreen({ transactionId }: { transactionId?: string }) {
                   <Icon name={mapCategoryToIcon(selectedCategory)} size={13} />
                   <span>{getShortCategoryName(selectedCategory)} ⌄</span>
                 </button>
+                <button
+                    type="button"
+                    onClick={handleOpenSplit}
+                    aria-label="Split this"
+                    className="intent-press h-[32px] w-[36px] rounded-full bg-[var(--soft)] text-[var(--ink-chip)] grid place-items-center border-0 cursor-pointer shrink-0"
+                  >
+                    <Icon name="split" size={15} />
+                  </button>
               </div>
 
               {/* Hero amount */}
@@ -432,52 +421,16 @@ export function LogSheetScreen({ transactionId }: { transactionId?: string }) {
 
               {/* Intent chips */}
               {kind === 'expense' ? (
-                <div
-                  className="intent-calc-chips flex gap-[7px] justify-center flex-wrap mt-[18px] mx-[16px]"
-                  data-swipe-ignore
-                >
-                  {PRIMARY_EXPENSE_INTENTS.map((item) => (
-                    <Chip
-                      key={item.id}
-                      dot={item.dot}
-                      active={intent === item.id}
-                      onClick={() => {
-                        hapticLight();
-                        setIntent(item.id);
-                        setIntentOverridden(true);
-                      }}
-                    >
-                      {item.label}
-                    </Chip>
-                  ))}
-
-                  <Chip onClick={handleOpenSplit}>＋ Split</Chip>
-
-                  <Chip
-                    active={showMoreIntents && EXTRA_EXPENSE_INTENTS.some((e) => e.id === intent)}
-                    onClick={() => {
-                      hapticLight();
-                      setShowMoreIntents((prev) => !prev);
+                <div className="intent-calc-chips mt-[18px] mx-[16px]">
+                  <IntentChips
+                    intent={intent}
+                    reason={reason}
+                    onChange={(i, r) => {
+                      setIntent(i);
+                      setReason(r);
+                      setIntentOverridden(true);
                     }}
-                  >
-                    More {showMoreIntents ? '⌃' : '⌄'}
-                  </Chip>
-
-                  {showMoreIntents &&
-                    EXTRA_EXPENSE_INTENTS.map((item) => (
-                      <Chip
-                        key={item.id}
-                        dot={item.dot}
-                        active={intent === item.id}
-                        onClick={() => {
-                          hapticLight();
-                          setIntent(item.id);
-                          setIntentOverridden(true);
-                        }}
-                      >
-                        {item.label}
-                      </Chip>
-                    ))}
+                  />
                 </div>
               ) : (
                 <div
