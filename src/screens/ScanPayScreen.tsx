@@ -282,7 +282,7 @@ export function ScanPayScreen() {
           <button
             type="button"
             onClick={retryCamera}
-            className="mt-[24px] text-center text-[15px] text-[var(--dark-chip-text)] bg-transparent border-0 cursor-pointer px-[12px]"
+            className="mt-[24px] min-h-[44px] max-w-[300px] [text-wrap:balance] text-center text-[15px] text-[var(--dark-chip-text)] bg-transparent border-0 cursor-pointer px-[12px]"
           >
             {detectedName
               ? `${detectedName} detected`
@@ -319,22 +319,22 @@ export function ScanPayScreen() {
         <Pill
           variant="light"
           leadingIcon="qr"
-          className="flex-1 !h-[56px] !rounded-[28px] !text-[15px]"
+          className="flex-1 basis-0 min-w-0 !px-[10px] !h-[56px] !rounded-[28px] !text-[15px] max-[380px]:!text-[14px]"
           onClick={() => fileInputRef.current?.click()}
         >
-          Upload QR
+          Upload<span className="max-[380px]:hidden">&nbsp;QR</span>
         </Pill>
         <Pill
           variant="dark"
           leadingIcon="people"
-          className="flex-1 !h-[56px] !rounded-[28px] !text-[15px] !bg-white/12"
+          className="flex-1 basis-0 min-w-0 !px-[10px] !h-[56px] !rounded-[28px] !text-[15px] max-[380px]:!text-[14px] !bg-white/12"
           onClick={() => void payContact()}
         >
           Contact
         </Pill>
         <Pill
           variant="dark"
-          className="flex-1 !h-[56px] !rounded-[28px] !text-[15px] !bg-white/12"
+          className="flex-1 basis-0 min-w-0 !px-[10px] !h-[56px] !rounded-[28px] !text-[15px] max-[380px]:!text-[14px] !bg-white/12"
           onClick={() => setUpiInputOpen((prev) => !prev)}
         >
           {upiInputOpen ? 'Hide' : 'UPI ID'}

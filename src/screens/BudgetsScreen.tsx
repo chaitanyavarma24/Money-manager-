@@ -43,6 +43,15 @@ export function BudgetsScreen() {
     [analytics?.budgetProgress]
   );
 
+  // Categories you spent on this month that have no cap yet: one tap to cap them
+  const uncapped = useMemo(
+    () =>
+      (analytics?.categoryBreakdown ?? [])
+        .filter((c) => c.amount > 0 && !state?.budgets.some((b) => b.categoryId === c.categoryId))
+        .slice(0, 6),
+    [analytics?.categoryBreakdown, state?.budgets]
+  );
+
   const categoryMap = useMemo(
     () => new Map((state?.categories ?? []).map((c) => [c.id, c])),
     [state?.categories]
@@ -60,7 +69,7 @@ export function BudgetsScreen() {
   const [draftCapText, setDraftCapText] = useState<string>('12000');
   const [draftWarnPercent, setDraftWarnPercent] = useState<number>(80);
 
-  const openEditorForRule = (rule?: BudgetRule, preferredCatId?: string) => {
+  const openEditorForRule = (rule?: BudgetRule, preferredCatId?: string, suggestedCap?: number) => {
     if (rule) {
       setEditingRule(rule);
       setDraftCategoryId(rule.categoryId);
@@ -73,7 +82,7 @@ export function BudgetsScreen() {
         expenseCategories.find((c) => !state?.budgets.some((b) => b.categoryId === c.id))?.id ??
         'overall';
       setDraftCategoryId(uncappedCat);
-      setDraftCapText(uncappedCat === 'overall' ? '80000' : '10000');
+      setDraftCapText(String(suggestedCap ?? (uncappedCat === 'overall' ? 80000 : 10000)));
       setDraftWarnPercent(80);
     }
     setEditorOpen(true);
@@ -155,7 +164,7 @@ export function BudgetsScreen() {
       </div>
 
       <DockedSheet top="clamp(296px, 41dvh, 346px)" hasFade={false}>
-        {categoryCaps.length === 0 ? (
+        {categoryCaps.length === 0 && uncapped.length === 0 ? (
           <div className="pt-[12px] pb-[40px]">
             <CatEmptyState
               surface="light"
@@ -218,6 +227,37 @@ export function BudgetsScreen() {
                 </button>
               );
             })}
+            {uncapped.length > 0 && (
+              <div className={categoryCaps.length ? 'pt-[18px]' : 'pt-[6px]'}>
+                <div className="flex items-baseline justify-between px-[20px] pb-[6px]">
+                  <span className="text-[17px] font-semibold text-[var(--ink)]">
+                    {categoryCaps.length ? 'No cap yet' : 'Cap where it goes'}
+                  </span>
+                  <span className="text-[13px] text-[var(--grey-2)]">spent this month</span>
+                </div>
+                {uncapped.map((c) => {
+                  // suggest the next round ₹500 above this month's spend
+                  const suggest = Math.max(500, Math.ceil((c.amount * 1.1) / 500) * 500);
+                  return (
+                    <button
+                      key={c.categoryId}
+                      type="button"
+                      onClick={() => openEditorForRule(undefined, c.categoryId, suggest)}
+                      className="intent-press w-full flex items-center gap-[12px] px-[20px] min-h-[56px] bg-transparent border-0 cursor-pointer text-left"
+                    >
+                      <span className="w-[10px] h-[10px] rounded-full shrink-0" style={{ backgroundColor: c.colorHex }} />
+                      <span className="flex-1 min-w-0 truncate text-[16px] font-medium text-[var(--ink-3)]">
+                        {getShortCategoryName(categoryMap.get(c.categoryId)) || c.name}
+                      </span>
+                      <span className="text-[15px] font-semibold text-[var(--ink-3)] tabular-nums">{formatINR(Math.round(c.amount))}</span>
+                      <span className="h-[32px] px-[12px] rounded-full bg-[var(--soft)] text-[var(--ink-2)] text-[13px] font-semibold grid place-items-center shrink-0">
+                        Set cap
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+            )}
           </div>
         )}
       </DockedSheet>
