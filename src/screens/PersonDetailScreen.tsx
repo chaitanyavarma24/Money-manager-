@@ -21,7 +21,7 @@ export function PersonDetailScreen({ personId }: { personId?: string }) {
     return (
       <div className="relative w-full h-full bg-[var(--bg)] text-[var(--white)] overflow-hidden">
         <DarkHeader title="Person" onBack={pop} />
-        <CatEmptyState surface="dark" message="This person has no splits anymore" actionLabel="Back" onAction={pop} />
+        <CatEmptyState surface="dark" icon="people" message="Nothing open with this person" actionLabel="Back" onAction={pop} />
       </div>
     );
   }

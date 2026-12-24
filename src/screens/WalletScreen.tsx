@@ -363,6 +363,8 @@ export function WalletScreen() {
           {accounts.length === 0 && (
             <CatEmptyState
               surface="dark"
+              icon="card"
+              hint="Add your bank, card or cash. Bank SMS can fill balances for you."
               message="No accounts yet"
               actionLabel="Add account"
               onAction={() => openEditor({ kind: 'account' })}
@@ -388,7 +390,9 @@ export function WalletScreen() {
                         <div className="flex justify-between gap-3 text-[17px] font-medium">
                           <span className="truncate">
                             {acc.name}
-                            <span className="opacity-55 max-[380px]:hidden"> · {ACCOUNT_KIND_LABEL[acc.kind]}</span>
+                            {acc.name.trim().toLowerCase() !== ACCOUNT_KIND_LABEL[acc.kind].toLowerCase() && (
+                              <span className="opacity-55 max-[380px]:hidden"> · {ACCOUNT_KIND_LABEL[acc.kind]}</span>
+                            )}
                           </span>
                           <span className="shrink-0">{accountTag(acc)}</span>
                         </div>

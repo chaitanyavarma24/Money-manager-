@@ -10,7 +10,7 @@
     "clean": "rm -rf dist server.js",
     "lint": "tsc --noEmit",
     "android:sync": "npm run build && npx cap sync android",
-    "test": "TZ=Asia/Kolkata tsx tests/logic.test.ts && TZ=Asia/Kolkata tsx tests/data.test.ts"
+    "test": "TZ=Asia/Kolkata tsx tests/logic.test.ts && TZ=Asia/Kolkata tsx tests/data.test.ts && TZ=Asia/Kolkata tsx tests/banks.test.ts"
   },
   "dependencies": {
     "@capacitor/android": "7",

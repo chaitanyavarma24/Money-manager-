@@ -332,3 +332,17 @@
     transition-duration: 0.15s !important;
   }
 }
+
+@media (max-height: 680px) {
+  /* 640px phones with a bigger system font: a little shorter keys so the last row stays on screen */
+  .intent-keypad-key {
+    height: 38px !important;
+  }
+  .intent-calc-hero {
+    margin-top: 6px !important;
+  }
+  .intent-calc-chips {
+    margin-top: 8px !important;
+  }
+}
+

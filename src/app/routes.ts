@@ -30,6 +30,8 @@ export interface RouteParams {
   payeeVpa?: string;
   /** UPI ID is a guess (e.g. from a contact's number): show it editable */
   payeeVpaGuess?: boolean;
+  /** Full upi://pay link from a scanned QR. Merchant QRs carry mc/tr/sign that must go to the UPI app unchanged. */
+  payeeQr?: string;
   demoAmount?: number;
   demoIntent?: string;
   demoTone?: IntentDotTone;

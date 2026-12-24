@@ -78,7 +78,22 @@ export function buildUpiPaymentUri(params: {
   pn?: string;
   am?: number;
   tn?: string;
+  /** The scanned QR's link. Its fields (mc, tr, tid, sign, mode...) are kept so merchant payments go through. */
+  base?: string;
 }): string {
+  if (params.base) {
+    try {
+      const q = new URL(params.base).searchParams;
+      const signed = q.has('sign');
+      // A signed or fixed-amount QR must reach the UPI app exactly as printed.
+      if (!signed && !q.get('am') && params.am && params.am > 0) q.set('am', params.am.toFixed(2));
+      if (!q.get('cu')) q.set('cu', 'INR');
+      if (!signed && !q.get('tn') && params.tn?.trim()) q.set('tn', params.tn.trim());
+      return `upi://pay?${q.toString()}`;
+    } catch {
+      /* fall through to a plain link */
+    }
+  }
   const q = new URLSearchParams();
   q.set('pa', params.pa.trim());
   if (params.pn?.trim()) q.set('pn', params.pn.trim());
@@ -94,6 +109,8 @@ export function parseUpiQrPayload(raw: string): {
   pn: string;
   am?: number;
   tn: string;
+  /** Normalised upi://pay link when the input was a QR link (not a bare UPI ID) */
+  uri?: string;
 } {
   const trimmed = raw.trim();
   if (!trimmed) {
@@ -130,6 +147,7 @@ export function parseUpiQrPayload(raw: string): {
       pn,
       am: amNum && Number.isFinite(amNum) && amNum > 0 ? amNum : undefined,
       tn,
+      uri: normalized,
     };
   } catch {
     return { valid: false, pa: '', pn: '', tn: '' };

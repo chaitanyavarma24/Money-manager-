@@ -145,6 +145,9 @@ function detectType(text: string): 'expense' | 'income' | null {
   if (debitAt === -1 && creditAt === -1) return null;
   if (debitAt === -1) return 'income';
   if (creditAt === -1) return 'expense';
+  // "Your a/c X is debited for Rs 220 and credited to a/c Y" (IOB, BOB): the debit is ours.
+  const ownDebit = lower.search(/\b(your|ur)?\s*a\/?c\b[^;\n]{0,45}?\b(is |has been |was )?debited\b/);
+  if (ownDebit !== -1 && ownDebit < creditAt) return 'expense';
   // "credited to your a/c" with "debited from" elsewhere: the first verb near "your a/c" wins.
   if (/(credited to (your|ur|a\/c|ac|acct))|(your .{0,20}credited)|(ur a\/c.{0,10}credited)/i.test(text)) {
     if (!/debited from (your|ur|a\/c)/i.test(text)) return 'income';
@@ -188,11 +191,13 @@ export function extractDate(text: string, fallback?: number): string {
 }
 
 function extractTail(text: string): { tail?: string; isCard: boolean } {
-  const card = text.match(/\bcard\b[^0-9]{0,24}?(?:x+|\*+|ending(?: with)?|no\.?)\s*-?\s*(\d{3,4})\b/i);
+  const card =
+    text.match(/\bcard\b[^0-9]{0,24}?(?:x+|\*+|ending(?: with)?|no\.?)\s*-?\s*(\d{3,4})\b/i) ??
+    text.match(/\bcard\s+(\d{4})\b/i);
   if (card) return { tail: card[1], isCard: true };
   const acc = text.match(/\b(?:a\/c|ac|acct|account)(?=[\s.:xX*-])\.?\s*(?:no\.?)?\s*:?\s*[x*X]*\s*-?(\d{3,4})\b/i);
   if (acc) return { tail: acc[1], isCard: false };
-  const loose = text.match(/\b[xX*]{2,}(\d{3,4})\b/);
+  const loose = text.match(/(?:\b|\d)[xX*]{2,}(\d{3,4})\b/);
   if (loose) return { tail: loose[1], isCard: /credit card|card/i.test(text) };
   return { isCard: /credit card|debit card/i.test(text) };
 }
@@ -232,6 +237,14 @@ export function extractMerchant(text: string, type: 'expense' | 'income'): { mer
   const vpaM = text.match(/\b([a-zA-Z0-9][a-zA-Z0-9._-]{1,}@[a-zA-Z][a-zA-Z0-9]{1,})\b/);
   const vpa = vpaM && !/@(gmail|yahoo|outlook|hotmail)\./i.test(vpaM[0]) ? vpaM[1].toLowerCase() : undefined;
 
+  if (type === 'expense' && /\b(withdrawn at|atm withdrawal|cash withdrawal|withdrawn from atm|atm\b.{0,30}withdrawn)\b|withdrawn at .{0,20}atm/i.test(text)) {
+    return { merchant: 'ATM withdrawal', vpa };
+  }
+  const salaryish = text.match(/linked to mobile [0-9x*]+-([A-Za-z][A-Za-z .&]{1,30}?)\s*\(/i);
+  if (type === 'income' && salaryish) {
+    return { merchant: brandOf(salaryish[1]) ?? tidy(salaryish[1]), vpa };
+  }
+
   const patterns: RegExp[] =
     type === 'expense'
       ? [
@@ -254,12 +267,14 @@ export function extractMerchant(text: string, type: 'expense' | 'income'): { mer
   for (const re of patterns) {
     const m = text.match(re);
     if (!m) continue;
-    let raw = m[1].trim();
+    let raw = m[1].trim().replace(/^vpa[\s:-]+/i, '');
+    // Bank boilerplate ("Fwd this SMS to 92640... to block", "call 1800...") is never the payee
+    if (/^\+?\d{6,}|\b(block|call|fwd|forward|dispute|report|customer care|helpline|not you|if not)\b/i.test(raw)) continue;
     if (raw.includes('@')) raw = raw.split('@')[0].replace(/[._-]+/g, ' ');
     const brand = brandOf(raw);
     if (brand) return { merchant: brand, vpa };
     const clean = tidy(raw);
-    if (clean.length >= 2 && !/^\d+$/.test(clean) && !/^(your|bank|account|card)$/i.test(clean)) {
+    if (clean.length >= 2 && !/^\d+$/.test(clean) && !/^(your|bank|account|card|a c\b.*)$/i.test(clean)) {
       return { merchant: clean, vpa };
     }
   }

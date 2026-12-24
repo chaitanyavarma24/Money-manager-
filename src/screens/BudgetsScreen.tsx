@@ -168,7 +168,9 @@ export function BudgetsScreen() {
           <div className="pt-[12px] pb-[40px]">
             <CatEmptyState
               surface="light"
-              message="No category caps set yet"
+              icon="goal"
+              hint="Cap a category and we'll tell you before you cross it."
+              message="No caps yet"
               actionLabel="Add cap"
               onAction={() => openEditorForRule(undefined)}
             />

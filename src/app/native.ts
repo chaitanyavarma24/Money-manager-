@@ -57,23 +57,40 @@ export function useNativeLifecycle(): void {
     };
   }, [scanSms]);
 
-  // Once a day, tell the user when a newer version is out.
+  // Look for a newer version when the app opens and whenever it comes back to the front
+  // (at most every 30 minutes, so it stays light on data).
   useEffect(() => {
     if (!isNativeAndroidApp() || loading) return;
     const KEY = 'intent_update_checked';
-    try {
-      const last = localStorage.getItem(KEY);
-      if (last && Date.now() - Number(last) < 86_400_000) return;
-      localStorage.setItem(KEY, String(Date.now()));
-    } catch {
-      /* ignore */
-    }
-    const t = window.setTimeout(() => {
+    let shown = false;
+    const check = () => {
+      try {
+        const last = Number(localStorage.getItem(KEY) || 0);
+        if (Date.now() - last < 30 * 60_000) return;
+      } catch {
+        /* ignore */
+      }
       void checkForUpdate().then((u) => {
-        if (u.available) showUpdate(u);
+        if (u.error) return; // offline: try again next time
+        try {
+          localStorage.setItem(KEY, String(Date.now()));
+        } catch {
+          /* ignore */
+        }
+        if (u.available && !shown) {
+          shown = true;
+          showUpdate(u);
+        }
       });
-    }, 4000);
-    return () => window.clearTimeout(t);
+    };
+    const t = window.setTimeout(check, 3000);
+    const sub = CapApp.addListener('appStateChange', ({ isActive }) => {
+      if (isActive) check();
+    });
+    return () => {
+      window.clearTimeout(t);
+      void sub.then((h) => h.remove());
+    };
   }, [loading, showUpdate]);
 
   // Bill reminders follow the bills list and the setting

@@ -116,7 +116,9 @@ export function WorthItScreen() {
       {deckCards.length === 0 ? (
         <CatEmptyState
           surface="dark"
-          message="Nothing to rate right now"
+          icon="check"
+          hint="Every payment you log shows up here to rate later."
+          message="All rated. Nice."
           actionLabel="Done"
           onAction={pop}
           className="flex-1"

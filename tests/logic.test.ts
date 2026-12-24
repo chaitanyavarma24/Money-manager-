@@ -215,6 +215,22 @@ check('1.0.12 newer than 1.0.9', isNewer('1.0.12', '1.0.9'));
 check('v1.0.9 not newer than 1.0.12', !isNewer('v1.0.9', '1.0.12'));
 check('same not newer', !isNewer('1.0.12', '1.0.12'));
 
+// UPI links: merchant QR fields survive, signed QRs are untouched
+{
+  const { buildUpiPaymentUri, parseUpiQrPayload } = await import('../src/services/androidBridge');
+  const qr = 'upi://pay?pa=shop@ybl&pn=Ravi%20Stores&mc=5411&tr=TXN123&tn=Order&mode=02';
+  const p = parseUpiQrPayload(qr);
+  check('qr parsed with link', p.valid && p.uri === qr, p);
+  const out = new URL(buildUpiPaymentUri({ pa: 'shop@ybl', pn: 'Ravi', am: 250, tn: 'Intent: Necessity', base: p.uri }));
+  check('merchant mc/tr kept', out.searchParams.get('mc') === '5411' && out.searchParams.get('tr') === 'TXN123', out.href);
+  check('merchant tn kept, amount added', out.searchParams.get('tn') === 'Order' && out.searchParams.get('am') === '250.00', out.href);
+  const signed = 'upi://pay?pa=shop@ybl&am=99.00&sign=abc&tr=X';
+  const s2 = new URL(buildUpiPaymentUri({ pa: 'shop@ybl', am: 500, tn: 'x', base: signed }));
+  check('signed QR amount untouched', s2.searchParams.get('am') === '99.00' && !s2.searchParams.get('tn'), s2.href);
+  check('bare UPI id parses', parseUpiQrPayload('kiran.k@okaxis').valid);
+  check('junk does not parse', !parseUpiQrPayload('https://evil.com/?pa=a@b').valid);
+}
+
 console.log(`${pass} passed, ${fails.length} failed`);
 for (const f of fails) console.log(`  FAIL ${f}`);
 process.exit(fails.length ? 1 : 0);

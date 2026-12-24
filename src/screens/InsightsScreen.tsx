@@ -294,6 +294,8 @@ export function InsightsScreen() {
         {!hasExpenses ? (
           <div className="pt-[12px] pb-[120px]">
             <CatEmptyState
+              icon="insights"
+              hint={monthKey === nowKey ? 'Log a payment or scan your bank SMS and the split shows up here.' : 'Pick another month from the top.'}
               message={monthKey === nowKey ? 'Nothing spent this month yet' : `Nothing logged in ${formatMonthLabel(monthKey)}`}
               actionLabel={monthKey === nowKey ? 'Log payment' : undefined}
               onAction={monthKey === nowKey ? () => openSheet('log') : undefined}
