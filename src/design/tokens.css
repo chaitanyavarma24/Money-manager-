@@ -23,10 +23,10 @@
 
 :root {
   /* Core Surfaces */
-  --bg: #1A1917;
-  --card: #282624;
-  --card-2: #383532;
-  --card-subtle: #302E2B;
+  --bg: #000000;
+  --card: #151515;
+  --card-2: #242424;
+  --card-subtle: #1C1C1C;
   --sheet: #FFFFFF;
   --soft: #F2F2F4;
   --soft-2: #F7F7F8;
@@ -36,7 +36,7 @@
   --hairline: #EEEEEE;
   --handle: #E2E2E5;
   --nav-bg: rgba(28, 28, 30, 0.92);
-  --cam-bg: #0E0E10;
+  --cam-bg: #000000;
   --outer-bg: #0F0F10;
 
   /* Ink & Neutrals */
@@ -68,12 +68,12 @@
   --positive: #1FA846;
 
   /* Avatar Palettes */
-  --av-bg-0: #EADFCB;
-  --av-bg-1: #DCE3D8;
-  --av-bg-2: #EBD9CC;
-  --av-bg-3: #D8DFE6;
-  --av-bg-4: #EFE1C9;
-  --av-bg-5: #E2DAE8;
+  --av-bg-0: #F3EBDD;
+  --av-bg-1: #EADFCB;
+  --av-bg-2: #F6E3D3;
+  --av-bg-3: #E7E9E4;
+  --av-bg-4: #F2E6DA;
+  --av-bg-5: #EDE3EF;
   --av-skin-0: #F6D5B8;
   --av-skin-1: #E9B993;
   --av-skin-2: #F3C9A7;
