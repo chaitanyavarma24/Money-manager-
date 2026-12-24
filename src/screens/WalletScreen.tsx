@@ -403,11 +403,11 @@ export function WalletScreen() {
                               {negative ? '−' : ''}₹{whole}
                               <small className="text-[17px] opacity-55">.{decimals}</small>
                             </div>
-                            <div className="text-[12.5px] opacity-60 mt-[6px]">
+                            <div className="text-[12.5px] opacity-60 mt-[6px] pr-[56px] truncate">
                               {acc.kind === 'card'
                                 ? 'spent on this card this month'
                                 : anchor
-                                  ? `${anchor.source === 'sms' ? 'from bank SMS' : 'you set it'} ${shortDate(anchor.at.slice(0, 10))} · kept up to date`
+                                  ? `${anchor.source === 'sms' ? 'From bank SMS' : 'You set it'} · ${shortDate(anchor.at.slice(0, 10))}`
                                   : acc.kind === 'cash'
                                     ? 'cash in hand, from what you logged'
                                     : 'from the balance you set'}

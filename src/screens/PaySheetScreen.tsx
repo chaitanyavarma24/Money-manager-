@@ -4,7 +4,6 @@ import { INTENT_META } from '../data/defaults';
 import {
   Chip,
   Icon,
-  IconCircle,
   Keypad,
   ModalSheet,
   Segmented,
@@ -348,14 +347,25 @@ export function PaySheetScreen({
               </div>
 
               <div className="text-center mt-[8px]" data-swipe-ignore>
-                <button
-                  type="button"
-                  onClick={() => setPickerOpen((p) => (p === 'account' ? null : 'account'))}
-                  className="intent-press min-h-[36px] px-[4px] bg-transparent border-0 text-[15px] font-medium text-[var(--grey-icon)] cursor-pointer"
-                >
-                  {payeeName || 'New payment'} · {mode === 'pay' ? 'from' : 'to'}{' '}
-                  {selectedAccount?.name ?? 'UPI'} ⌄
-                </button>
+                <div className={`flex items-center gap-[8px] px-[18px] ${mode === 'pay' ? 'justify-between' : 'justify-center'}`}>
+                  <button
+                    type="button"
+                    onClick={() => setPickerOpen((p) => (p === 'account' ? null : 'account'))}
+                    className="intent-press min-h-[36px] min-w-0 px-[4px] bg-transparent border-0 text-[15px] font-medium text-[var(--grey-icon)] cursor-pointer truncate text-left"
+                  >
+                    {payeeName || 'New payment'} · {mode === 'pay' ? 'from' : 'to'}{' '}
+                    {selectedAccount?.name ?? 'UPI'} ⌄
+                  </button>
+                  {mode === 'pay' && <button
+                    type="button"
+                    onClick={() => setPickerOpen((p) => (p === 'category' ? null : 'category'))}
+                    aria-label="Change category"
+                    className="intent-press h-[32px] px-[11px] rounded-full bg-[var(--soft)] text-[13px] font-semibold text-[var(--ink-chip)] inline-flex items-center gap-[5px] border-0 cursor-pointer shrink-0"
+                  >
+                    <Icon name={payeeIconName} size={13} />
+                    <span>{getShortCategoryName(selectedCategory)} ⌄</span>
+                  </button>}
+                </div>
                 {(!payeeNameProp || payeeVpaGuess || (!payeeVpaProp && !knownVpa)) && (
                   <div className="flex gap-[6px] justify-center mt-[8px] px-[18px]">
                     {!payeeNameProp && isNativeAndroidApp() && (
@@ -383,7 +393,7 @@ export function PaySheetScreen({
                         onChange={(e) => setNameInput(e.target.value)}
                         placeholder="Name"
                         maxLength={30}
-                        className="w-[120px] h-[36px] rounded-full bg-[var(--soft)] px-[14px] border-0 outline-none text-[14px] text-[var(--ink)]"
+                        className="flex-1 min-w-0 max-w-[140px] h-[36px] rounded-full bg-[var(--soft)] px-[14px] border-0 outline-none text-[14px] text-[var(--ink)]"
                       />
                     )}
                     {mode === 'pay' && (
@@ -392,7 +402,7 @@ export function PaySheetScreen({
                         onChange={(e) => setVpaInput(e.target.value.replace(/\s/g, ''))}
                         placeholder="UPI ID, or leave for cash"
                         autoCapitalize="off"
-                        className="flex-1 max-w-[230px] h-[36px] rounded-full bg-[var(--soft)] px-[14px] border-0 outline-none text-[14px] text-[var(--ink)]"
+                        className="flex-[1.6] min-w-0 max-w-[230px] h-[36px] rounded-full bg-[var(--soft)] px-[14px] border-0 outline-none text-[14px] text-[var(--ink)]"
                       />
                     )}
                   </div>
@@ -406,7 +416,7 @@ export function PaySheetScreen({
                       x: amountX,
                       color: pastThreshold ? 'var(--ink)' : 'var(--ink-2)',
                     }}
-                    className="intent-hero-xl px-[74px] truncate"
+                    className="intent-hero-xl px-[20px] truncate"
                   >
                     ₹{displayAmount}
                   </motion.div>
@@ -417,16 +427,6 @@ export function PaySheetScreen({
                   </div>
                 )}
 
-                <div className="absolute right-[24px] top-[12px]" data-swipe-ignore>
-                  <IconCircle
-                    icon={payeeIconName}
-                    size={46}
-                    iconSize={22}
-                    tone="yellow"
-                    onClick={() => setPickerOpen((p) => (p === 'category' ? null : 'category'))}
-                    ariaLabel="Change category"
-                  />
-                </div>
               </motion.div>
 
               <div className="intent-calc-left text-center mt-[10px] text-[15px] text-[var(--grey-2)] tabular-nums">
