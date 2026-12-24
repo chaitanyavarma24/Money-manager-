@@ -373,7 +373,7 @@ export function LogSheetScreen({ transactionId }: { transactionId?: string }) {
                 <button
                   type="button"
                   onClick={() => setPickerOpen((p) => (p === 'details' ? null : 'details'))}
-                  className="intent-press bg-transparent border-0 text-[15px] font-medium text-[var(--grey-icon)] cursor-pointer truncate max-w-[230px]"
+                  className="intent-press min-h-[36px] px-[4px] bg-transparent border-0 text-[15px] font-medium text-[var(--grey-icon)] cursor-pointer truncate max-w-[230px]"
                 >
                   {merchant.trim() || (kind === 'income' ? 'Add source' : 'Add merchant')} ·{' '}
                   {selectedAccount?.name ?? 'Account'} ⌄
@@ -382,7 +382,7 @@ export function LogSheetScreen({ transactionId }: { transactionId?: string }) {
                 <button
                   type="button"
                   onClick={() => setPickerOpen((p) => (p === 'category' ? null : 'category'))}
-                  className="intent-press h-[28px] px-[10px] rounded-full bg-[var(--soft)] text-[12.5px] font-semibold text-[var(--ink-chip)] inline-flex items-center gap-[5px] border-0 cursor-pointer shrink-0"
+                  className="intent-press h-[32px] px-[11px] rounded-full bg-[var(--soft)] text-[13px] font-semibold text-[var(--ink-chip)] inline-flex items-center gap-[5px] border-0 cursor-pointer shrink-0"
                 >
                   <Icon name={mapCategoryToIcon(selectedCategory)} size={13} />
                   <span>{getShortCategoryName(selectedCategory)} ⌄</span>

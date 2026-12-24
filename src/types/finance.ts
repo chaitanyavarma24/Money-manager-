@@ -87,6 +87,8 @@ export interface RecurringExpense {
   cadence: RecurringCadence;
   nextDueDate: string; // YYYY-MM-DD
   remindDaysBefore: number;
+  /** Day of month the bill belongs to (31 stays month-end even after a short month) */
+  dayOfMonth?: number;
   isActive: boolean;
 }
 

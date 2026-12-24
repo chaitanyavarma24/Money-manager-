@@ -259,7 +259,7 @@ export function InsightsScreen() {
       </AnimatePresence>
 
       {/* Dial */}
-      <div className="flex justify-center pt-[14px]">
+      <div className="flex justify-center pt-[14px]" inert={pickerOpen}>
         <Dial
           slices={slices}
           total={total}

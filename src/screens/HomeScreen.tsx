@@ -97,7 +97,19 @@ export function HomeScreen() {
         />
 
         <div className="flex items-center gap-[8px]">
-
+          {pendingSmsCount > 0 && (
+            <button
+              type="button"
+              onClick={() => openSheet('sms-review')}
+              aria-label={`${pendingSmsCount} new payments from SMS`}
+              className="intent-press h-[38px] pl-[12px] pr-[14px] rounded-full bg-[var(--card)] border-0 text-[var(--white)] text-[14px] font-semibold inline-flex items-center gap-[8px] cursor-pointer"
+            >
+              <span className="w-[20px] h-[20px] rounded-full bg-[var(--yellow)] text-[var(--ink)] text-[12px] font-bold grid place-items-center tabular-nums">
+                {pendingSmsCount > 9 ? '9+' : pendingSmsCount}
+              </span>
+              new from SMS
+            </button>
+          )}
           <button
             type="button"
             onClick={handleBellTap}
@@ -125,11 +137,6 @@ export function HomeScreen() {
           <Pill variant="dark" leadingIcon="qr" onClick={() => openSheet('scan-pay')}>
             Scan &amp; Pay
           </Pill>
-          {pendingSmsCount > 0 && (
-            <Pill variant="dark" badge={pendingSmsCount} onClick={() => openSheet('sms-review')}>
-              SMS
-            </Pill>
-          )}
         </div>
       </div>
 
@@ -214,7 +221,7 @@ export function HomeScreen() {
           <button
             type="button"
             onClick={() => openSheet('ledger')}
-            className="intent-press text-[19px] font-semibold text-[var(--ink-2)] bg-transparent border-0 cursor-pointer"
+            className="intent-press min-h-[38px] px-[6px] text-[19px] font-semibold text-[var(--ink-2)] bg-transparent border-0 cursor-pointer"
           >
             Transactions
           </button>

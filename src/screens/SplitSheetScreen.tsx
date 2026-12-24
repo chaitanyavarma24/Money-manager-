@@ -30,7 +30,8 @@ export function SplitSheetScreen({ personId, transactionId }: { personId?: strin
 
   const [extra, setExtra] = useState<Candidate[]>([]);
   const candidates = useMemo(() => {
-    const all = [...known, ...extra];
+    const seen = new Set<string>();
+    const all = [...known, ...extra].filter((c) => (seen.has(c.id) ? false : (seen.add(c.id), true)));
     const pinned = all.find((c) => c.id === personId);
     const rest = all.filter((c) => c.id !== personId);
     return pinned ? [pinned, ...rest] : all;
@@ -188,7 +189,7 @@ export function SplitSheetScreen({ personId, transactionId }: { personId?: strin
               onChange={(e) => setTotalText(e.target.value.replace(/[^\d.]/g, ''))}
               placeholder="Total"
               aria-label="Total amount"
-              className="w-full min-w-0 bg-transparent border-0 outline-none text-[16px] font-semibold text-[var(--ink)] tabular-nums placeholder:text-[var(--grey-2)] placeholder:font-medium"
+              className="w-full min-w-0 h-full bg-transparent border-0 outline-none text-[16px] font-semibold text-[var(--ink)] tabular-nums placeholder:text-[var(--grey-2)] placeholder:font-medium"
             />
           </div>
         </div>

@@ -169,7 +169,7 @@ export function SmsReviewScreen() {
                     type="button"
                     onClick={() => toggle(row.hash)}
                     aria-label={`Select ${row.merchant}`}
-                    className={`intent-press mt-[10px] w-[26px] h-[26px] rounded-[9px] grid place-items-center shrink-0 cursor-pointer ${
+                    className={`intent-press mt-[8px] w-[30px] h-[30px] rounded-[10px] grid place-items-center shrink-0 cursor-pointer ${
                       isChecked ? 'bg-[var(--ink)] border-0 text-[var(--white)]' : 'bg-[var(--sheet)] border-2 border-[var(--grey-border)]'
                     }`}
                   >
