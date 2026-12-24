@@ -78,6 +78,7 @@ function renderSheetScreen(route: SheetRoute, params?: RouteParams) {
           payeeName={params?.payeeName}
           payeeVpa={params?.payeeVpa}
           payeeVpaGuess={params?.payeeVpaGuess}
+          payeeQr={params?.payeeQr}
           demoAmount={params?.demoAmount}
         />
       );

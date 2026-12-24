@@ -46,7 +46,9 @@ export function TransactionDetailScreen({ transactionId }: { transactionId?: str
           <div className="pt-[80px]">
             <CatEmptyState
               surface="dark"
-              message="Transaction not found"
+              icon="list"
+              hint="It may have been deleted."
+              message="Payment not found"
               actionLabel="Go back"
               onAction={pop}
             />

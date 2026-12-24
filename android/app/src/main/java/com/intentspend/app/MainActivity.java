@@ -11,6 +11,13 @@ public class MainActivity extends BridgeActivity {
         registerPlugin(AppUpdaterPlugin.class);
         registerPlugin(UpiPlugin.class);
         super.onCreate(savedInstanceState);
+        // Android passes the phone's font size into the WebView. Big system fonts (very common)
+        // would push text out of fixed-size buttons, so follow it only up to 110%.
+        float scale = getResources().getConfiguration().fontScale;
+        int zoom = Math.round(Math.max(0.9f, Math.min(1.1f, scale)) * 100);
+        if (getBridge() != null && getBridge().getWebView() != null) {
+            getBridge().getWebView().getSettings().setTextZoom(zoom);
+        }
         readRoute(getIntent());
     }
 

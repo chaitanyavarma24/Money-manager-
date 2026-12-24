@@ -139,7 +139,9 @@ export function SmsReviewScreen() {
       <DockedSheet top={196} hasFade={false}>
         {items.length === 0 ? (
           <CatEmptyState
-            message="New bank SMS land here for a quick check before they count."
+            icon="sms"
+            message="No new bank SMS"
+            hint="New debits and credits land here for a quick check before they count."
             actionLabel={isNativeAndroidApp() ? 'Scan last 30 days' : undefined}
             onAction={isNativeAndroidApp() ? runScan : undefined}
             className="pt-[28px] px-[24px]"

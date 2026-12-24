@@ -56,10 +56,21 @@ const PAY_MORE_INTENTS: Array<{
   { id: 'regrettable', label: 'Regrettable', dot: 'coral' },
 ];
 
+/** The scanned QR link, only if it is still for the UPI ID being paid (the user may have edited it). */
+function qrFor(qr: string | undefined, vpa: string): string | undefined {
+  if (!qr) return undefined;
+  try {
+    return new URL(qr).searchParams.get('pa')?.trim().toLowerCase() === vpa.trim().toLowerCase() ? qr : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
 interface PaySheetProps {
   payeeName?: string;
   payeeVpa?: string;
   payeeVpaGuess?: boolean;
+  payeeQr?: string;
   demoAmount?: number;
 }
 
@@ -67,6 +78,7 @@ export function PaySheetScreen({
   payeeName: payeeNameProp = '',
   payeeVpa: payeeVpaProp = '',
   payeeVpaGuess = false,
+  payeeQr,
   demoAmount,
 }: PaySheetProps) {
   const { pop, openSheet, triggerLoggedReveal, showToast } = useNavigation();
@@ -275,8 +287,16 @@ export function PaySheetScreen({
         }
       }
       if (hasVpa) {
-        const uri = buildUpiPaymentUri({ pa: payeeVpa, pn: payeeName, am: evaluated.value, tn: `Intent: ${intentLabel}` });
+        const uri = buildUpiPaymentUri({
+          pa: payeeVpa,
+          pn: payeeName,
+          am: evaluated.value,
+          tn: `Intent: ${intentLabel}`,
+          // keep the merchant's own QR fields when paying the same UPI ID that was scanned
+          base: qrFor(payeeQr, payeeVpa),
+        });
         // The UPI app tells us how it went; the bank SMS still confirms later if it says "pending".
+        if (evaluated.value > 100000) showToast('Most banks cap UPI at ₹1,00,000 a payment');
         void payWithUpiApp(uri).then((outcome) => {
           if (!tx) return;
           if (outcome === 'success') {
@@ -289,7 +309,7 @@ export function PaySheetScreen({
               outcome === 'no-app'
                 ? 'No UPI app found on this phone'
                 : outcome === 'failed'
-                  ? "Payment didn't go through. Nothing was logged"
+                  ? "Didn't go through. Try another UPI app, or pay there and the bank SMS logs it"
                   : 'Payment cancelled. Nothing was logged'
             );
           }

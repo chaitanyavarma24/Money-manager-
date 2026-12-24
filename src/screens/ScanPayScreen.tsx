@@ -39,7 +39,7 @@ export function ScanPayScreen() {
   }, []);
 
   const proceedToPay = useCallback(
-    (payload: { pa: string; pn: string; am?: number }) => {
+    (payload: { pa: string; pn: string; am?: number; uri?: string }) => {
       stopCamera();
       hapticMedium();
       setDetectedName(payload.pn || payload.pa);
@@ -48,6 +48,7 @@ export function ScanPayScreen() {
           payeeName: payload.pn || payload.pa,
           payeeVpa: payload.pa,
           demoAmount: payload.am,
+          payeeQr: payload.uri,
         });
       }, 280);
     },
@@ -297,7 +298,7 @@ export function ScanPayScreen() {
 
       {/* Enter UPI ID inline drawer */}
       {upiInputOpen && (
-        <div className="absolute left-[16px] right-[16px] bottom-[106px] z-20 p-[12px] rounded-[24px] bg-[var(--card)] flex items-center gap-[8px]">
+        <div className="absolute left-[16px] right-[16px] bottom-[calc(96px+env(safe-area-inset-bottom,0px))] z-30 p-[12px] rounded-[24px] bg-[var(--card)] flex items-center gap-[8px]">
           <input
             type="text"
             value={manualUpi}
@@ -315,7 +316,10 @@ export function ScanPayScreen() {
         </div>
       )}
 
-      <div className="absolute left-[16px] right-[16px] bottom-[34px] flex gap-[8px]">
+      <div
+        className="absolute left-[16px] right-[16px] z-20 flex gap-[8px]"
+        style={{ bottom: 'calc(24px + env(safe-area-inset-bottom, 0px))' }}
+      >
         <Pill
           variant="light"
           leadingIcon="qr"

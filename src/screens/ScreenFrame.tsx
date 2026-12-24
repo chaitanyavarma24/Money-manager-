@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { useReducedMotion } from 'motion/react';
-import { CatMascot, IconCircle, Pill } from '../design';
+import { CatMascot, Icon, IconCircle, Pill, type IconName } from '../design';
 
 interface DarkHeaderProps {
   title?: string;
@@ -56,6 +56,10 @@ export function DarkHeader({
 
 interface CatEmptyStateProps {
   message: string;
+  /** Small contextual glyph instead of the cat. The cat is kept for first-run moments only. */
+  icon?: IconName;
+  /** One quieter line under the message */
+  hint?: string;
   actionLabel?: string;
   onAction?: () => void;
   surface?: 'light' | 'dark';
@@ -67,6 +71,8 @@ interface CatEmptyStateProps {
  */
 export function CatEmptyState({
   message,
+  icon,
+  hint,
   actionLabel,
   onAction,
   surface = 'light',
@@ -78,13 +84,23 @@ export function CatEmptyState({
     <div
       className={`flex flex-col items-center justify-center text-center px-[24px] py-[28px] ${className}`}
     >
-      <div
-        className={`w-[164px] flex justify-center border-b ${
-          isLight ? 'border-[var(--hairline)]' : 'border-[var(--card-2)]'
-        }`}
-      >
-        <CatMascot tone={isLight ? 'dark' : 'light'} size={140} crop="peek" />
-      </div>
+      {icon ? (
+        <div
+          className={`w-[64px] h-[64px] rounded-[22px] grid place-items-center ${
+            isLight ? 'bg-[var(--soft)] text-[var(--ink-2)]' : 'bg-[var(--card-2)] text-[var(--white)]'
+          }`}
+        >
+          <Icon name={icon} size={28} />
+        </div>
+      ) : (
+        <div
+          className={`w-[164px] flex justify-center border-b ${
+            isLight ? 'border-[var(--hairline)]' : 'border-[var(--card-2)]'
+          }`}
+        >
+          <CatMascot tone={isLight ? 'dark' : 'light'} size={140} crop="peek" />
+        </div>
+      )}
 
       <p
         className={`mt-[14px] text-[15.5px] font-medium ${
@@ -93,6 +109,11 @@ export function CatEmptyState({
       >
         {message}
       </p>
+      {hint && (
+        <p className={`mt-[4px] max-w-[280px] text-[13.5px] [text-wrap:balance] ${isLight ? 'text-[var(--grey-2)]' : 'text-[var(--grey)] opacity-75'}`}>
+          {hint}
+        </p>
+      )}
 
       {actionLabel && onAction && (
         <div className="mt-[16px]">

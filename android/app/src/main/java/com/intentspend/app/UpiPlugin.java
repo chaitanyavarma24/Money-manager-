@@ -30,6 +30,13 @@ public class UpiPlugin extends Plugin {
             return;
         }
         Intent intent = new Intent(Intent.ACTION_VIEW, Uri.parse(uri));
+        // A chooser with no targets just shows "No apps can do this": tell the app instead.
+        if (getContext().getPackageManager().queryIntentActivities(intent, 0).isEmpty()) {
+            JSObject none = new JSObject();
+            none.put("status", "no-app");
+            call.resolve(none);
+            return;
+        }
         Intent chooser = Intent.createChooser(intent, "Pay with");
         try {
             startActivityForResult(call, chooser, "onPayResult");
