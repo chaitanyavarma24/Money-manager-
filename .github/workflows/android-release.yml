@@ -136,3 +136,27 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
+
+      # The app checks this public repo for updates, because the source repo is private.
+      # Needs a RELEASES_TOKEN secret (fine-grained token with Contents: write on teja-bot5/intent-releases).
+      - name: Check mirror token
+        id: mirror
+        env:
+          RELEASES_TOKEN: ${{ secrets.RELEASES_TOKEN }}
+        run: if [ -n "$RELEASES_TOKEN" ]; then echo "ok=true" >> "$GITHUB_OUTPUT"; else echo "::warning::RELEASES_TOKEN not set, app updates won't see this release"; fi
+
+      - name: Mirror APK to public releases repo
+        if: steps.version.outputs.should_release == 'true' && steps.build_apk.outputs.signed == 'true' && steps.mirror.outputs.ok == 'true'
+        uses: softprops/action-gh-release@v2
+        with:
+          repository: teja-bot5/intent-releases
+          token: ${{ secrets.RELEASES_TOKEN }}
+          tag_name: ${{ steps.version.outputs.release_tag }}
+          name: Intent ${{ steps.version.outputs.release_tag }}
+          body: |
+            ${{ github.event.head_commit.message }}
+
+            Install or update: download the `.apk` below on your phone and open it. Updating keeps all your data.
+          files: IntentSpend-*.apk
+          draft: false
+          prerelease: false
