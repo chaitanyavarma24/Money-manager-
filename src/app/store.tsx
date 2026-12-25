@@ -396,6 +396,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
             accountId: it.accountId,
             date: it.dateIso,
             intent: it.intent,
+            reason: it.reason?.trim() || undefined,
             isPlanned: it.intent === 'necessity' || it.intent === 'planned',
             worthIt: 'unset',
             notes: '',
