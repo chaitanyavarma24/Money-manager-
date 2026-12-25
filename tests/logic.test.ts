@@ -231,6 +231,14 @@ check('same not newer', !isNewer('1.0.12', '1.0.12'));
   check('junk does not parse', !parseUpiQrPayload('https://evil.com/?pa=a@b').valid);
 }
 
+// Contacts: newest saved number wins
+{
+  const { personPhone } = await import('../src/app/domain');
+  const e = (phone: string | undefined, at: string) => ({ id: at, direction: 'owed_to_me' as const, personName: 'Kiran', phone, title: '', totalAmount: 1, paidAmount: 0, status: 'open' as const, notes: '', createdAt: at });
+  check('person phone: newest number', personPhone([e('9000000001', '2026-01-01'), e('9000000002', '2026-02-01'), e(undefined, '2026-03-01')]) === '9000000002');
+  check('person phone: none saved', personPhone([e(undefined, '2026-01-01')]) === undefined);
+}
+
 console.log(`${pass} passed, ${fails.length} failed`);
 for (const f of fails) console.log(`  FAIL ${f}`);
 process.exit(fails.length ? 1 : 0);

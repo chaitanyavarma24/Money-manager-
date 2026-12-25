@@ -98,6 +98,8 @@ export interface DebtEntry {
   id: string;
   direction: DebtDirection;
   personName: string;
+  /** 10-digit mobile, when the person was picked from phone contacts */
+  phone?: string;
   title: string;
   totalAmount: number;
   paidAmount: number;
