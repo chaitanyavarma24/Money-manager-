@@ -37,15 +37,17 @@ interface IntentChipsProps {
   /** Extra chips after the tags (e.g. "+ Split") */
   children?: React.ReactNode;
   className?: string;
+  /** 'start' lines the chips up with a form label instead of centring them */
+  align?: 'center' | 'start';
 }
 
-export function IntentChips({ intent, reason = '', onChange, children, className = '' }: IntentChipsProps) {
+export function IntentChips({ intent, reason = '', onChange, children, className = '', align = 'center' }: IntentChipsProps) {
   const current = simpleTagOf(intent, reason);
   const [typing, setTyping] = useState(current === 'other');
 
   return (
     <div className={className} data-swipe-ignore>
-      <div className="flex gap-[7px] max-[380px]:gap-[5px] justify-center flex-wrap">
+      <div className={`flex gap-[7px] max-[380px]:gap-[5px] flex-wrap ${align === 'start' ? 'justify-start' : 'justify-center'}`}>
         {SIMPLE_TAGS.map((t) => (
           <Chip
             key={t.id}
@@ -74,7 +76,7 @@ export function IntentChips({ intent, reason = '', onChange, children, className
         {children}
       </div>
       {typing && (
-        <div className="flex justify-center mt-[10px] px-[18px]">
+        <div className={`flex mt-[10px] ${align === 'start' ? '' : 'justify-center px-[18px]'}`}>
           <input
             autoFocus
             value={reason}
@@ -85,7 +87,7 @@ export function IntentChips({ intent, reason = '', onChange, children, className
             }}
             placeholder="Why? e.g. gift for amma"
             aria-label="Your own reason"
-            className="w-full max-w-[300px] h-[40px] rounded-full bg-[var(--soft)] px-[16px] text-[15px] text-[var(--ink)] placeholder:text-[var(--grey-2)] border-0 outline-none text-center"
+            className={`w-full ${align === 'start' ? '' : 'max-w-[300px] '}h-[40px] rounded-full bg-[var(--soft)] px-[16px] text-[15px] text-[var(--ink)] placeholder:text-[var(--grey-2)] border-0 outline-none ${align === 'start' ? 'text-left' : 'text-center'}`}
           />
         </div>
       )}

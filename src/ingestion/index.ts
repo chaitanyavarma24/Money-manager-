@@ -46,6 +46,8 @@ export interface SmsMeta {
 export interface PendingSms extends ParsedSms {
   categoryId: string;
   intent: IntentType;
+  /** The user's own words, set from the review screen's Other */
+  reason?: string;
   /** Existing account, or empty when a new one will be created on import */
   accountId: string;
   newAccount?: PaymentAccount;

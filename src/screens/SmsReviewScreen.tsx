@@ -9,8 +9,7 @@ import {
   IconCircle,
   TextInput,
   toneToVar,
-  SIMPLE_TAGS,
-  simpleTagOf,
+  IntentChips,
   tagText,
 } from '../design';
 import { useNavigation } from '../app/sheets';
@@ -44,6 +43,7 @@ export function SmsReviewScreen() {
   const [draftTitle, setDraftTitle] = useState('');
   const [draftCat, setDraftCat] = useState('');
   const [draftIntent, setDraftIntent] = useState<IntentType>('optional');
+  const [draftReason, setDraftReason] = useState('');
 
   // New items arriving while the screen is open get their default selection.
   useEffect(() => {
@@ -86,6 +86,7 @@ export function SmsReviewScreen() {
     setDraftTitle(item.merchant);
     setDraftCat(item.categoryId);
     setDraftIntent(item.intent);
+    setDraftReason(item.reason ?? '');
     setEditing(item.hash);
   };
 
@@ -93,7 +94,7 @@ export function SmsReviewScreen() {
     if (!editing) return;
     setEdits((prev) => ({
       ...prev,
-      [editing]: { merchant: draftTitle.trim() || 'Payment', categoryId: draftCat, intent: draftIntent },
+      [editing]: { merchant: draftTitle.trim() || 'Payment', categoryId: draftCat, intent: draftIntent, reason: draftReason.trim() || undefined },
     }));
     setChecked((prev) => new Set(prev).add(editing));
     setEditing(null);
@@ -214,7 +215,7 @@ export function SmsReviewScreen() {
                       {row.type === 'expense' && (
                         <span className="h-[28px] rounded-[14px] bg-[var(--soft)] text-[var(--ink-muted)] text-[13px] font-semibold px-[10px] inline-flex items-center gap-[6px]">
                           <span className="w-[7px] h-[7px] rounded-full" style={{ backgroundColor: toneToVar(mapIntentToDotTone(row.intent)) }} />
-                          {tagText(row.intent)} ⌄
+                          {tagText(row.intent, row.reason)} ⌄
                         </span>
                       )}
                     </div>
@@ -269,10 +270,14 @@ export function SmsReviewScreen() {
             </Field>
             {editingItem.type === 'expense' && (
               <Field label="Why">
-                <ChoiceChips<IntentType>
-                  value={SIMPLE_TAGS.find((t) => t.id === simpleTagOf(draftIntent))?.intent ?? 'optional'}
-                  onChange={setDraftIntent}
-                  options={SIMPLE_TAGS.map((t) => ({ value: t.intent, label: t.label }))}
+<IntentChips
+                  align="start"
+                  intent={draftIntent}
+                  reason={draftReason}
+                  onChange={(i, r) => {
+                    setDraftIntent(i);
+                    setDraftReason(r);
+                  }}
                 />
               </Field>
             )}

@@ -202,6 +202,8 @@ export function PaySheetScreen({
 
     if (mode === 'request') {
       // Asking for money is not income yet: it is someone who owes you.
+      // A number-style UPI ID (9876543210@ybl, or one filled from contacts) gives us their WhatsApp too.
+      const phone = tenDigitMobile(payeeVpa.split('@')[0] ?? '') ?? undefined;
       mutate((prev) => ({
         ...prev,
         debts: [
@@ -209,6 +211,7 @@ export function PaySheetScreen({
             id: newId('debt'),
             direction: 'owed_to_me',
             personName: payeeName,
+            phone,
             title: 'Requested',
             totalAmount: evaluated.value,
             paidAmount: 0,
@@ -219,7 +222,7 @@ export function PaySheetScreen({
           ...prev.debts,
         ],
       }));
-      whatsappReminder(payeeName, evaluated.value);
+      whatsappReminder(payeeName, evaluated.value, undefined, phone);
     } else {
       const tx = addTransaction(
         {
