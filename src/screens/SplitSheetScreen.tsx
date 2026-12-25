@@ -3,6 +3,7 @@ import { Avatar, Icon, ModalSheet, Segmented, SwipeToConfirm } from '../design';
 import { useNavigation } from '../app/sheets';
 import { newId, useStore } from '../app/store';
 import { buildPeople, firstName, nameSeed, personId as toPersonId, shortDate } from '../app/domain';
+import { isNativeAndroidApp, pickPhoneContact, tenDigitMobile } from '../services/androidBridge';
 import { formatINR } from '../utils/financeIntelligence';
 import { toLocalYmd } from '../utils/financeHelpers';
 import type { DebtEntry } from '../types/finance';
@@ -29,6 +30,8 @@ export function SplitSheetScreen({ personId, transactionId }: { personId?: strin
   );
 
   const [extra, setExtra] = useState<Candidate[]>([]);
+  // Numbers of people picked from contacts, so Remind can open their own WhatsApp chat
+  const [phones, setPhones] = useState<Record<string, string>>({});
   const candidates = useMemo(() => {
     const seen = new Set<string>();
     const all = [...known, ...extra].filter((c) => (seen.has(c.id) ? false : (seen.add(c.id), true)));
@@ -88,6 +91,18 @@ export function SplitSheetScreen({ personId, transactionId }: { personId?: strin
     });
   };
 
+  const addFromContacts = async () => {
+    const c = await pickPhoneContact();
+    if (!c) return;
+    const mobile = tenDigitMobile(c.phone);
+    const name = (c.name || mobile || c.phone).trim().replace(/\s+/g, ' ');
+    if (!name) return;
+    const id = toPersonId(name);
+    if (mobile) setPhones((prev) => ({ ...prev, [id]: mobile }));
+    if (!candidates.some((x) => x.id === id)) setExtra((prev) => [...prev, { id, name, seed: nameSeed(name) }]);
+    setSelectedIds((prev) => (prev.includes(id) ? prev : direction === 'i-owe' ? [id, ...prev] : [...prev, id]));
+  };
+
   const addPerson = () => {
     const name = newName.trim().replace(/\s+/g, ' ');
     if (!name) return;
@@ -133,6 +148,7 @@ export function SplitSheetScreen({ personId, transactionId }: { personId?: strin
         id: newId('debt'),
         direction: direction === 'they-owe' ? 'owed_to_me' : 'i_owe',
         personName: candidates.find((c) => c.id === id)!.name,
+        phone: phones[id],
         title: what,
         totalAmount: amt,
         paidAmount: 0,
@@ -256,6 +272,14 @@ export function SplitSheetScreen({ personId, transactionId }: { personId?: strin
                 <Icon name="plus" size={20} />
               </span>
               <span className="block text-[13px] text-[var(--grey-2)] mt-[7px]">Add</span>
+            </button>
+          )}
+          {!adding && isNativeAndroidApp() && (
+            <button type="button" onClick={() => void addFromContacts()} className="intent-press w-[62px] shrink-0 text-center bg-transparent border-0 p-0 cursor-pointer">
+              <span className="w-[56px] h-[56px] mx-auto rounded-full bg-[var(--soft)] grid place-items-center text-[var(--ink-2)]">
+                <Icon name="people" size={20} />
+              </span>
+              <span className="block text-[13px] text-[var(--grey-2)] mt-[7px]">Contacts</span>
             </button>
           )}
         </div>

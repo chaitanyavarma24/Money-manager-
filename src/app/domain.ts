@@ -203,8 +203,15 @@ export function ageLabel(iso: string, now = new Date()): string {
 }
 
 /** Opens WhatsApp with a ready reminder. Falls back to the share sheet text if blocked. */
-export function whatsappReminder(name: string, amount: number, reason?: string): void {
+export function whatsappReminder(name: string, amount: number, reason?: string, phone?: string): void {
   const amt = `₹${Math.round(amount).toLocaleString('en-IN')}`;
   const text = `Hey ${firstName(name)}, small reminder for ${amt}${reason ? ` (${reason})` : ''}. UPI whenever you're free 🙂`;
-  openExternal(`https://wa.me/?text=${encodeURIComponent(text)}`);
+  // With their number, WhatsApp opens straight into their chat; without it, the user picks the chat
+  const to = phone && /^[6-9]\d{9}$/.test(phone) ? `91${phone}` : '';
+  openExternal(`https://wa.me/${to}?text=${encodeURIComponent(text)}`);
+}
+
+/** The newest phone number saved for this person, if any. */
+export function personPhone(entries: DebtEntry[]): string | undefined {
+  return [...entries].sort((a, b) => b.createdAt.localeCompare(a.createdAt)).find((e) => e.phone)?.phone;
 }

@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react';
 import { Avatar, DockedSheet, IconCircle, Pill, Row } from '../design';
 import { useNavigation } from '../app/sheets';
 import { useStore } from '../app/store';
-import { buildPeople, firstName, remaining, shortDate, whatsappReminder } from '../app/domain';
+import { buildPeople, firstName, remaining, shortDate, personPhone, whatsappReminder } from '../app/domain';
 import { CatEmptyState, DarkHeader } from './ScreenFrame';
 import { formatINR } from '../utils/financeIntelligence';
 import type { DebtEntry } from '../types/finance';
@@ -108,7 +108,7 @@ export function PersonDetailScreen({ personId }: { personId?: string }) {
 
         <div className="flex items-center justify-center gap-[8px] mt-[20px]">
           {net > 0 && (
-            <Pill variant="light" leadingIcon="sms" onClick={() => whatsappReminder(person.name, net, person.latest?.title)}>
+            <Pill variant="light" leadingIcon="sms" onClick={() => whatsappReminder(person.name, net, person.latest?.title, personPhone(person.entries))}>
               Remind
             </Pill>
           )}

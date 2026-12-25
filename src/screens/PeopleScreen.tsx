@@ -3,7 +3,7 @@ import { motion, useReducedMotion } from 'motion/react';
 import { Avatar, Chip, DockedSheet, IconCircle, Pill, Segmented } from '../design';
 import { useNavigation } from '../app/sheets';
 import { useStore } from '../app/store';
-import { ageLabel, buildPeople, firstName, personTone, whatsappReminder } from '../app/domain';
+import { ageLabel, buildPeople, firstName, personPhone, personTone, whatsappReminder } from '../app/domain';
 import { CatEmptyState } from './ScreenFrame';
 import { formatINR } from '../utils/financeIntelligence';
 import { BillsPanel } from './BillsPanel';
@@ -171,7 +171,7 @@ export function PeopleScreen() {
                 </button>
 
                 {person.net === 0 ? null : owedToMe ? (
-                  <Chip active={idx === 0} onClick={() => whatsappReminder(person.name, person.net, latest?.title)}>
+                  <Chip active={idx === 0} onClick={() => whatsappReminder(person.name, person.net, latest?.title, personPhone(person.entries))}>
                     Remind
                   </Chip>
                 ) : (
