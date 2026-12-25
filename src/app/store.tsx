@@ -50,6 +50,7 @@ export interface NewTransactionInput {
   accountId: string;
   date?: string;
   intent: Transaction['intent'];
+  reason?: string;
   worthIt?: Transaction['worthIt'];
   notes?: string;
   source?: Transaction['source'];
@@ -180,6 +181,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         accountId: input.accountId,
         date: input.date ?? nowIso,
         intent: input.intent,
+        reason: input.reason?.trim() || undefined,
         isPlanned,
         worthIt: input.worthIt ?? 'unset',
         notes: input.notes ?? '',

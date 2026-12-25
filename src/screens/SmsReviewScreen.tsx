@@ -9,19 +9,20 @@ import {
   IconCircle,
   TextInput,
   toneToVar,
+  SIMPLE_TAGS,
+  simpleTagOf,
+  tagText,
 } from '../design';
 import { useNavigation } from '../app/sheets';
 import { useStore } from '../app/store';
 import { CatEmptyState, DarkHeader } from './ScreenFrame';
 import { defaultSelected, skippedSummary, type PendingSms } from '../ingestion';
 import { isNativeAndroidApp } from '../services/androidBridge';
-import { INTENT_META } from '../data/defaults';
 import { getShortCategoryName, mapCategoryToIcon, mapIntentToDotTone } from '../utils/financeHelpers';
 import { formatINR } from '../utils/financeIntelligence';
 import { ageLabel } from '../app/domain';
 import type { IntentType } from '../types/finance';
 
-const INTENTS: IntentType[] = ['necessity', 'planned', 'convenience', 'optional', 'social', 'impulsive'];
 
 function whenLabel(iso: string): string {
   const d = new Date(iso);
@@ -213,7 +214,7 @@ export function SmsReviewScreen() {
                       {row.type === 'expense' && (
                         <span className="h-[28px] rounded-[14px] bg-[var(--soft)] text-[var(--ink-muted)] text-[13px] font-semibold px-[10px] inline-flex items-center gap-[6px]">
                           <span className="w-[7px] h-[7px] rounded-full" style={{ backgroundColor: toneToVar(mapIntentToDotTone(row.intent)) }} />
-                          {INTENT_META[row.intent]?.label ?? row.intent} ⌄
+                          {tagText(row.intent)} ⌄
                         </span>
                       )}
                     </div>
@@ -269,9 +270,9 @@ export function SmsReviewScreen() {
             {editingItem.type === 'expense' && (
               <Field label="Why">
                 <ChoiceChips<IntentType>
-                  value={draftIntent}
+                  value={SIMPLE_TAGS.find((t) => t.id === simpleTagOf(draftIntent))?.intent ?? 'optional'}
                   onChange={setDraftIntent}
-                  options={INTENTS.map((i) => ({ value: i, label: INTENT_META[i]?.label ?? i }))}
+                  options={SIMPLE_TAGS.map((t) => ({ value: t.intent, label: t.label }))}
                 />
               </Field>
             )}

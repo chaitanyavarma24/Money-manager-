@@ -1,7 +1,7 @@
 import { useMemo } from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import { INTENT_META } from '../data/defaults';
-import { Avatar, DockedSheet, Icon, IconCircle, Pill, Row } from '../design';
+import { Avatar, DockedSheet, Icon, IconCircle, Pill, Row, tagText } from '../design';
 import { useNavigation } from '../app/sheets';
 import { useStore } from '../app/store';
 import { computeMonthlyAnalytics, formatINR, getMonthKey } from '../utils/financeIntelligence';
@@ -258,7 +258,7 @@ export function HomeScreen() {
             <AnimatePresence initial={false}>
               {monthTransactions.map((tx, idx) => {
                 const cat = categoryMap.get(tx.categoryId);
-                const intentLabel = INTENT_META[tx.intent]?.shortLabel ?? tx.intent;
+                const intentLabel = tagText(tx.intent, tx.reason);
                 const timeStr = formatClockTime(tx.date);
                 const sourceStr = getTransactionSourceLabel(tx);
                 const subtitle = [timeStr, sourceStr, intentLabel].filter(Boolean).join(' · ');

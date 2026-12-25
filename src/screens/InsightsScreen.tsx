@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
-import { DockedSheet, Icon, Row } from '../design';
+import { DockedSheet, Icon, Row, simpleTagOf } from '../design';
 import { useNavigation } from '../app/sheets';
 import { useStore } from '../app/store';
 import type { IntentType } from '../types/finance';
@@ -26,23 +26,6 @@ import { Dial } from './insights/Dial';
 import { SLICE_COLORS, toSlices } from './insights/donut';
 
 const EASE = [0.32, 0.72, 0, 1] as const;
-
-function intentColor(intent: IntentType): string {
-  switch (intent) {
-    case 'necessity':
-      return 'var(--ink)';
-    case 'planned':
-      return 'var(--ink-muted)';
-    case 'convenience':
-      return 'var(--yellow)';
-    case 'optional':
-      return 'var(--grey-bar)';
-    case 'social':
-      return 'var(--blue)';
-    default:
-      return 'var(--coral)';
-  }
-}
 
 function shortMonth(key: string): string {
   const [y, m] = key.split('-').map(Number);
@@ -94,6 +77,19 @@ export function InsightsScreen() {
     },
     [analytics, catMap, state?.categories]
   );
+  // Three plain answers: Need, Want, Impulse (older finer tags fold into the nearest one)
+  const whyGroups = useMemo(() => {
+    const sums = { need: 0, want: 0, impulse: 0 } as Record<'need' | 'want' | 'impulse', number>;
+    for (const item of analytics?.intentBreakdown ?? []) {
+      const tag = simpleTagOf(item.intent);
+      sums[tag === 'other' ? 'want' : tag] += item.sharePercent;
+    }
+    return [
+      { id: 'need', label: 'Need', share: Math.round(sums.need), color: 'var(--ink)' },
+      { id: 'want', label: 'Want', share: Math.round(sums.want), color: 'var(--yellow)' },
+      { id: 'impulse', label: 'Impulse', share: Math.round(sums.impulse), color: 'var(--coral)' },
+    ].filter((g) => g.share > 0);
+  }, [analytics?.intentBreakdown]);
   const total = analytics?.expenses ?? 0;
   const hasExpenses = total > 0;
   const selected = slices.find((s) => s.id === selectedId) ?? null;
@@ -359,20 +355,20 @@ export function InsightsScreen() {
             </div>
 
             <div className="flex h-[14px] rounded-[7px] overflow-hidden gap-[3px] mt-[14px]">
-              {(analytics?.intentBreakdown ?? []).map((item) => (
+              {whyGroups.map((g) => (
                 <motion.span
-                  key={item.intent}
+                  key={g.id}
                   layout
                   transition={{ duration: 0.5, ease: EASE }}
-                  style={{ flex: Math.max(3, item.sharePercent), backgroundColor: intentColor(item.intent) }}
+                  style={{ flex: Math.max(3, g.share), backgroundColor: g.color }}
                 />
               ))}
             </div>
-            <div className="flex flex-wrap gap-x-[14px] gap-y-[4px] mt-[10px] text-[13px] text-[var(--grey-2)]">
-              {(analytics?.intentBreakdown ?? []).slice(0, 4).map((item) => (
-                <span key={item.intent} className="inline-flex items-center gap-[6px]">
-                  <span className="w-[8px] h-[8px] rounded-full" style={{ backgroundColor: intentColor(item.intent) }} />
-                  {item.shortLabel} {item.sharePercent}%
+            <div className="flex flex-wrap gap-x-[16px] gap-y-[4px] mt-[10px] text-[13.5px] text-[var(--grey-2)]">
+              {whyGroups.map((g) => (
+                <span key={g.id} className="inline-flex items-center gap-[6px]">
+                  <span className="w-[8px] h-[8px] rounded-full" style={{ backgroundColor: g.color }} />
+                  {g.label} {g.share}%
                 </span>
               ))}
             </div>

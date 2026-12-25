@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { INTENT_META } from '../data/defaults';
-import { Chip, SwipeDeck, type WorthItDeckCard } from '../design';
+import { Chip, SwipeDeck, tagText, type WorthItDeckCard } from '../design';
 import { useNavigation } from '../app/sheets';
 import { useStore } from '../app/store';
 import type { Transaction } from '../types/finance';
@@ -61,7 +61,7 @@ export function WorthItScreen() {
         amount: tx.amount,
         bandColor: BAND_COLORS[idx % BAND_COLORS.length],
         icon: mapCategoryToIcon(cat),
-        intentLabel: INTENT_META[tx.intent]?.shortLabel ?? tx.intent,
+        intentLabel: tagText(tx.intent, tx.reason),
         intentDot: mapIntentToDotTone(tx.intent),
         plannedLabel: tx.isPlanned ? 'Planned' : 'Unplanned',
         weekLabel: `${shortCat} this week`,

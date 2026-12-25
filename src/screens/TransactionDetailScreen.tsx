@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { INTENT_META, INTENT_ORDER } from '../data/defaults';
-import { Chip, DockedSheet, Icon, IconCircle, Pill } from '../design';
+import { Chip, DockedSheet, Icon, IconCircle, IntentChips, Pill, tagText } from '../design';
 import { useNavigation } from '../app/sheets';
 import { useStore } from '../app/store';
 import type { WorthItRating } from '../types/finance';
@@ -244,6 +244,8 @@ export function TransactionDetailScreen({ transactionId }: { transactionId?: str
             </div>
           )}
 
+          {tx.type === 'expense' && (
+            <>
           {/* Intent row */}
           <button
             type="button"
@@ -257,32 +259,30 @@ export function TransactionDetailScreen({ transactionId }: { transactionId?: str
               tone="soft"
               className="!text-[var(--ink-2)]"
             />
-            <span className="flex-1 text-[16px] text-[var(--grey-icon)]">Intent</span>
+            <span className="flex-1 text-[16px] text-[var(--grey-icon)]">Why</span>
             <span className="text-[16px] font-semibold text-[var(--ink-3)] flex items-center gap-[7px]">
               <span
                 className="w-[8px] h-[8px] rounded-full"
                 style={{ backgroundColor: dotVar }}
               />
-              {INTENT_META[tx.intent]?.label ?? tx.intent} ›
+              {tagText(tx.intent, tx.reason)} ›
             </span>
           </button>
 
           {openPicker === 'intent' && (
-            <div className="flex flex-wrap gap-[7px] pb-[10px] pl-[54px]">
-              {INTENT_ORDER.map((intent) => (
-                <Chip
-                  key={intent}
-                  dot={mapIntentToDotTone(intent)}
-                  active={intent === tx.intent}
-                  onClick={() => {
-                    updateTransaction(tx.id, { intent });
-                    setOpenPicker(null);
-                  }}
-                >
-                  {INTENT_META[intent].shortLabel}
-                </Chip>
-              ))}
+            <div className="pb-[12px]">
+              <IntentChips
+                intent={tx.intent}
+                reason={tx.reason ?? ''}
+                onChange={(intent, reason) => {
+                  updateTransaction(tx.id, { intent, reason: reason.trim() ? reason : undefined });
+                  if (!reason) setOpenPicker(null);
+                }}
+              />
             </div>
+          )}
+
+            </>
           )}
 
           {/* Worth-it row */}

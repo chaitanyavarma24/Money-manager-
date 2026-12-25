@@ -9,6 +9,8 @@ import {
   Segmented,
   SheetSwipeConfirm,
   type KeypadOperator,
+  IntentChips,
+  tagText,
 } from '../design';
 import { useNavigation } from '../app/sheets';
 import { useStore } from '../app/store';
@@ -34,27 +36,6 @@ import { getMonthKey } from '../utils/financeIntelligence';
 import { formatRupeesParts } from './ScreenFrame';
 
 type PayMode = 'pay' | 'request';
-
-const PAY_PRIMARY_INTENTS: Array<{
-  id: IntentType;
-  label: string;
-  dot: 'mint' | 'yellow' | 'coral';
-}> = [
-  { id: 'necessity', label: 'Necessity', dot: 'mint' },
-  { id: 'convenience', label: 'Convenience', dot: 'yellow' },
-  { id: 'impulsive', label: 'Impulsive', dot: 'coral' },
-];
-
-const PAY_MORE_INTENTS: Array<{
-  id: IntentType;
-  label: string;
-  dot?: 'mint' | 'blue' | 'yellow' | 'coral';
-}> = [
-  { id: 'planned', label: 'Planned' },
-  { id: 'social', label: 'Social', dot: 'blue' },
-  { id: 'optional', label: 'Optional', dot: 'yellow' },
-  { id: 'regrettable', label: 'Regrettable', dot: 'coral' },
-];
 
 /** The scanned QR link, only if it is still for the UPI ID being paid (the user may have edited it). */
 function qrFor(qr: string | undefined, vpa: string): string | undefined {
@@ -114,7 +95,7 @@ export function PaySheetScreen({
   // Start from what the category usually is; never assume a payment was impulsive.
   const [intent, setIntent] = useState<IntentType>(() => guessedCategory?.defaultIntent ?? 'optional');
   const [intentOverridden, setIntentOverridden] = useState(false);
-  const [showMoreIntents, setShowMoreIntents] = useState(false);
+  const [reason, setReason] = useState('');
   const [pickerOpen, setPickerOpen] = useState<'account' | 'category' | null>(null);
   const [popScale, setPopScale] = useState(false);
   const shakeX = useMotionValue(0);
@@ -210,7 +191,7 @@ export function PaySheetScreen({
     const finalCatId = selectedCategory?.id ?? 'cat-dining';
     const finalAccId = selectedAccount?.id ?? state?.accounts[0]?.id ?? 'acc-cash';
     const finalIntent: IntentType = mode === 'request' ? 'planned' : intent;
-    const intentLabel = INTENT_META[finalIntent]?.shortLabel ?? finalIntent;
+    const intentLabel = tagText(finalIntent, mode === 'pay' ? reason : undefined);
 
     if (!payeeName) {
       triggerBlockedShake();
@@ -248,6 +229,7 @@ export function PaySheetScreen({
           categoryId: finalCatId,
           accountId: finalAccId,
           intent: finalIntent,
+          reason,
           source: hasVpa ? 'qr' : 'manual',
           upiVpa: hasVpa ? payeeVpa : undefined,
           // Waits for the bank SMS only when a UPI app actually handles it.
@@ -385,6 +367,14 @@ export function PaySheetScreen({
                     <Icon name={payeeIconName} size={13} />
                     <span>{getShortCategoryName(selectedCategory)} ⌄</span>
                   </button>}
+                  {mode === 'pay' && <button
+                    type="button"
+                    onClick={() => openSheet('split')}
+                    aria-label="Split this"
+                    className="intent-press -ml-[4px] h-[32px] w-[36px] rounded-full bg-[var(--soft)] text-[var(--ink-chip)] grid place-items-center border-0 cursor-pointer shrink-0"
+                  >
+                    <Icon name="split" size={15} />
+                  </button>}
                 </div>
                 {(!payeeNameProp || payeeVpaGuess || (!payeeVpaProp && !knownVpa)) && (
                   <div className="flex gap-[6px] justify-center mt-[8px] px-[18px]">
@@ -456,60 +446,18 @@ export function PaySheetScreen({
                 </span>
               </div>
 
-              {evaluated.value === 0 && (
-                <div
-                  className="intent-calc-quick flex justify-center gap-[8px] mt-[12px]"
-                  data-swipe-ignore
-                >
-                  <Chip onClick={() => handleQuickAdd(100)}>+₹100</Chip>
-                  <Chip onClick={() => handleQuickAdd(500)}>+₹500</Chip>
-                </div>
-              )}
 
               {mode === 'pay' ? (
-                <div
-                  className="intent-calc-chips flex gap-[7px] justify-center flex-wrap mt-[16px] mx-[18px]"
-                  data-swipe-ignore
-                >
-                  {PAY_PRIMARY_INTENTS.map((item) => (
-                    <Chip
-                      key={item.id}
-                      dot={item.dot}
-                      active={intent === item.id}
-                      onClick={() => {
-                        hapticLight();
-                        setIntent(item.id);
-                        setIntentOverridden(true);
-                      }}
-                    >
-                      {item.label}
-                    </Chip>
-                  ))}
-                  <Chip onClick={() => openSheet('split')}>＋ Split</Chip>
-                  <Chip
-                    active={showMoreIntents && PAY_MORE_INTENTS.some((e) => e.id === intent)}
-                    onClick={() => {
-                      hapticLight();
-                      setShowMoreIntents((p) => !p);
+                <div className="intent-calc-chips mt-[16px] mx-[18px]">
+                  <IntentChips
+                    intent={intent}
+                    reason={reason}
+                    onChange={(i, r) => {
+                      setIntent(i);
+                      setReason(r);
+                      setIntentOverridden(true);
                     }}
-                  >
-                    More {showMoreIntents ? '⌃' : '⌄'}
-                  </Chip>
-                  {showMoreIntents &&
-                    PAY_MORE_INTENTS.map((item) => (
-                      <Chip
-                        key={item.id}
-                        dot={item.dot}
-                        active={intent === item.id}
-                        onClick={() => {
-                          hapticLight();
-                          setIntent(item.id);
-                          setIntentOverridden(true);
-                        }}
-                      >
-                        {item.label}
-                      </Chip>
-                    ))}
+                  />
                 </div>
               ) : (
                 <div

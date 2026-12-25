@@ -5,6 +5,15 @@
    ========================================================================== */
 
 @font-face {
+  font-family: 'Instrument Sans';
+  src: url('./fonts/InstrumentSans.woff2') format('woff2');
+  font-weight: 400 700;
+  font-style: normal;
+  font-display: swap;
+}
+
+/* Inter stays only as a fallback (it has the ₹ sign, Instrument Sans does not) */
+@font-face {
   font-family: 'Inter';
   src: url('./fonts/InterVariable.woff2') format('woff2');
   font-weight: 100 900;
@@ -14,10 +23,10 @@
 
 :root {
   /* Core Surfaces */
-  --bg: #1B1B1D;
-  --card: #2A2A2C;
-  --card-2: #3A3A3E;
-  --card-subtle: #323235;
+  --bg: #000000;
+  --card: #151515;
+  --card-2: #242424;
+  --card-subtle: #1C1C1C;
   --sheet: #FFFFFF;
   --soft: #F2F2F4;
   --soft-2: #F7F7F8;
@@ -27,7 +36,7 @@
   --hairline: #EEEEEE;
   --handle: #E2E2E5;
   --nav-bg: rgba(28, 28, 30, 0.92);
-  --cam-bg: #0E0E10;
+  --cam-bg: #000000;
   --outer-bg: #0F0F10;
 
   /* Ink & Neutrals */
@@ -73,7 +82,7 @@
   --av-skin-5: #DDA780;
 
   /* Typography */
-  --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
+  --font-sans: 'Instrument Sans', 'Inter', -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
   --text-hero-xl: 72px;
   --text-hero: 52px;
   --text-title: 36px;

@@ -13,3 +13,4 @@ export { SwipeDeck, type WorthItDeckCard } from './SwipeDeck';
 export { SheetSwipeConfirm, SwipeToConfirm } from './SwipeToConfirm';
 export { Toast } from './Toast';
 export { AmountInput, ChoiceChips, Field, FormSheet, TextInput, parseAmount } from './FormSheet';
+export { IntentChips, SIMPLE_TAGS, simpleTagOf, tagText, type SimpleTag } from './IntentChips';

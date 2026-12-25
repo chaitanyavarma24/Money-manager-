@@ -55,6 +55,8 @@ export interface Transaction {
   accountId: string;
   date: string; // ISO string
   intent: IntentType;
+  /** The user's own words when none of the simple tags fit ("gift for amma") */
+  reason?: string;
   isPlanned: boolean;
   worthIt: WorthItRating;
   avoidableAmount?: number;
