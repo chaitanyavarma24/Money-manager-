@@ -248,7 +248,7 @@ export function HomeScreen() {
               iconTone="soft"
               intentDot={mapIntentToDotTone(upcomingBill.bill.intent)}
               onClick={() => {
-                resetToTab('wallet');
+                resetToTab('people');
                 setWalletSegment('bills');
               }}
             />

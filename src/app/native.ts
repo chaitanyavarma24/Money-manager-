@@ -105,7 +105,7 @@ export function useNativeLifecycle(): void {
     () =>
       onNotificationTap((extra) => {
         if (extra.route === 'bills') {
-          navRef.current.resetToTab('wallet');
+          navRef.current.resetToTab('people');
           navRef.current.setWalletSegment('bills');
         }
       }),

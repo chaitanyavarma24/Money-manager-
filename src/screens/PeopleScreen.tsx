@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { motion, useReducedMotion } from 'motion/react';
 import { Avatar, Chip, DockedSheet, IconCircle, Pill, Segmented } from '../design';
 import { useNavigation } from '../app/sheets';
@@ -6,15 +6,25 @@ import { useStore } from '../app/store';
 import { ageLabel, buildPeople, firstName, personTone, whatsappReminder } from '../app/domain';
 import { CatEmptyState } from './ScreenFrame';
 import { formatINR } from '../utils/financeIntelligence';
+import { BillsPanel } from './BillsPanel';
 
-type Seg = 'they-owe' | 'i-owe';
+type Seg = 'they-owe' | 'i-owe' | 'bills';
 
 export function PeopleScreen() {
-  const { openSheet, push } = useNavigation();
+  const { openSheet, push, walletSegment, setWalletSegment } = useNavigation();
   const { state } = useStore();
   const reduced = useReducedMotion();
   const [segment, setSegment] = useState<Seg>('they-owe');
   const [query, setQuery] = useState<string | null>(null);
+
+  // A bill reminder or Home's upcoming bill opens this page on Bills
+  useEffect(() => {
+    if (walletSegment === 'bills') {
+      setSegment('bills');
+      setQuery(null);
+      setWalletSegment('accounts');
+    }
+  }, [walletSegment, setWalletSegment]);
 
   const people = useMemo(() => (state ? buildPeople(state) : []), [state]);
   const grid = people.slice(0, 6);
@@ -24,6 +34,8 @@ export function PeopleScreen() {
     return segment === 'they-owe' ? p.net > 0 : p.net < 0;
   });
 
+  // On small phones the three tabs + search only fit without the amounts (they show under each avatar anyway)
+  const narrow = typeof window !== 'undefined' && window.innerWidth < 380;
   const totalOwedToMe = people.reduce((s, p) => s + Math.max(0, p.net), 0);
   const totalIOwe = people.reduce((s, p) => s + Math.max(0, -p.net), 0);
 
@@ -83,8 +95,9 @@ export function PeopleScreen() {
               value={segment}
               onChange={setSegment}
               options={[
-                { value: 'they-owe', label: totalOwedToMe ? `They owe ${formatINR(totalOwedToMe, { compact: true })}` : 'They owe' },
-                { value: 'i-owe', label: totalIOwe ? `I owe ${formatINR(totalIOwe, { compact: true })}` : 'I owe' },
+                { value: 'they-owe', label: totalOwedToMe && !narrow ? `Owe me ${formatINR(totalOwedToMe, { compact: true })}` : 'Owe me' },
+                { value: 'i-owe', label: totalIOwe && !narrow ? `I owe ${formatINR(totalIOwe, { compact: true })}` : 'I owe' },
+                { value: 'bills', label: 'Bills' },
               ]}
             />
           ) : (
@@ -107,6 +120,11 @@ export function PeopleScreen() {
           />
         </div>
 
+        {segment === 'bills' && query === null ? (
+          <div className="pb-[120px]">
+            <BillsPanel />
+          </div>
+        ) : (
         <div className="pb-[120px]">
           {rows.length === 0 && (
             <CatEmptyState
@@ -168,6 +186,7 @@ export function PeopleScreen() {
             );
           })}
         </div>
+        )}
       </DockedSheet>
     </div>
   );
