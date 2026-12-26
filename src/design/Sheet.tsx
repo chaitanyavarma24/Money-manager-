@@ -1,4 +1,4 @@
-import { useRef, type ReactNode } from 'react';
+import { useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import {
   motion,
   useMotionValue,
@@ -17,6 +17,61 @@ interface DockedSheetProps {
 }
 
 /**
+ * Lowest point of the content drawn above a docked sheet (its earlier siblings that are in the
+ * normal flow), plus a small gap. Phones with a tall status bar or a bigger system font push that
+ * content down, so the sheet starts below it instead of covering it.
+ */
+function useContentFloor(sheetRef: React.RefObject<HTMLDivElement | null>, gap = 12) {
+  const [floor, setFloor] = useState(0);
+  useLayoutEffect(() => {
+    const sheet = sheetRef.current;
+    const parent = sheet?.parentElement;
+    if (!sheet || !parent) return;
+    const above = () => {
+      const out: HTMLElement[] = [];
+      for (let el = sheet.previousElementSibling; el; el = el.previousElementSibling) {
+        const pos = getComputedStyle(el).position;
+        if (el instanceof HTMLElement && pos !== 'absolute' && pos !== 'fixed') out.push(el);
+      }
+      return out;
+    };
+    const measure = () => {
+      // offsets, not getBoundingClientRect: a screen scaled behind an open sheet must not skew this
+      let bottom = 0;
+      for (const el of above()) {
+        const top = el.offsetParent === parent ? el.offsetTop : el.getBoundingClientRect().top - parent.getBoundingClientRect().top;
+        bottom = Math.max(bottom, top + el.offsetHeight);
+      }
+      setFloor(bottom > 0 ? Math.ceil(bottom + gap) : 0);
+    };
+    let frame = 0;
+    const ro = new ResizeObserver(() => schedule());
+    // content above can be swapped in after loading, or move without resizing: watch it all
+    const mo = new MutationObserver(() => schedule());
+    function schedule() {
+      if (frame) return;
+      frame = requestAnimationFrame(() => {
+        frame = 0;
+        above().forEach((el) => ro.observe(el));
+        measure();
+      });
+    }
+    measure();
+    ro.observe(parent);
+    above().forEach((el) => ro.observe(el));
+    mo.observe(parent, { childList: true, subtree: true, attributes: true, attributeFilter: ['class', 'style'] });
+    window.addEventListener('resize', schedule);
+    return () => {
+      cancelAnimationFrame(frame);
+      ro.disconnect();
+      mo.disconnect();
+      window.removeEventListener('resize', schedule);
+    };
+  }, [sheetRef, gap]);
+  return floor;
+}
+
+/**
  * White bottom sheet docked onto a dark screen (Home, Ledger, Insights, People, Detail, Budgets, Profile).
  * Supports optional drag-up gesture (past 60px) to promote to Ledger.
  */
@@ -28,6 +83,9 @@ export function DockedSheet({
   className = '',
 }: DockedSheetProps) {
   const dragY = useMotionValue(0);
+  const sheetRef = useRef<HTMLDivElement>(null);
+  const floor = useContentFloor(sheetRef);
+  const topCss = typeof top === 'number' ? `${top}px` : top;
   const startYRef = useRef<number | null>(null);
   const triggeredRef = useRef(false);
 
@@ -60,7 +118,8 @@ export function DockedSheet({
 
   return (
     <motion.div
-      style={{ top, y: dragY }}
+      ref={sheetRef}
+      style={{ top: floor ? `max(${topCss}, ${floor}px)` : topCss, y: dragY }}
       onPointerDown={handlePointerDown}
       onPointerMove={handlePointerMove}
       onPointerUp={handlePointerUp}
