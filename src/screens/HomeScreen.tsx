@@ -174,7 +174,11 @@ export function HomeScreen() {
         </div>
 
         {/* Live top category bubble cluster */}
-        <div className="relative w-[132px] h-[70px] shrink-0 origin-right max-[380px]:scale-[0.86]" aria-hidden="true">
+        <div
+          className="relative h-[70px] shrink-0 origin-right max-[380px]:scale-[0.86]"
+          style={{ width: extraCategoriesCount > 0 ? 132 : [0, 52, 84, 102][topCategories.length] }}
+          aria-hidden="true"
+        >
           {topCategories.map((catItem, i) => {
             const bubble = BUBBLE_COLORS[i];
             const cat = categoryMap.get(catItem.categoryId);
